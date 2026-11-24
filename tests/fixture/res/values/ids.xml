@@ -1,0 +1,7 @@
+<resources>
+  <item type="id" name="advance" />
+  <item type="id" name="query" />
+  <item type="id" name="board" />
+  <item type="id" name="rows" />
+  <item type="id" name="status" />
+</resources>

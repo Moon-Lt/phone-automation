@@ -1,0 +1,299 @@
+{
+  "started_at": "2026-11-21T11:06:06.998180+00:00",
+  "fixture": "dev.phoneautomation.fixture",
+  "apk_sha256": "dba37fd24c5b3a0e4c818947a3df157cca524da9df860342be738e5061afbe0b",
+  "versions": {
+    "uiautomator2": "3.7.1",
+    "rapidocr-onnxruntime": "1.4.4",
+    "onnxruntime": "1.32.0"
+  },
+  "checks": [
+    {
+      "number": 1,
+      "name": "Connect to physical device",
+      "status": "passed",
+      "evidence": {
+        "transport": "ADB",
+        "serial": "d62255",
+        "adb": "Version 37.0.1-15733141"
+      }
+    },
+    {
+      "number": 2,
+      "name": "Read device information",
+      "status": "passed",
+      "evidence": {
+        "serial": "d62255",
+        "model": "M2012K11AC",
+        "manufacturer": "Xiaomi",
+        "android_version": "12",
+        "sdk": "32",
+        "wm_size": "Physical size: 1080x2400",
+        "screen_size": [
+          1080,
+          2400
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "name": "Read native UI hierarchy",
+      "status": "passed",
+      "evidence": {
+        "activity": "dev.phoneautomation.fixture.Main",
+        "nodes": 27,
+        "launch_trace": "4e2928bdd0124b5995e381d6da8111ac"
+      }
+    },
+    {
+      "number": 4,
+      "name": "Locate and tap native button",
+      "status": "passed",
+      "evidence": {
+        "route": [
+          "uiautomator2"
+        ],
+        "bounds": [
+          32,
+          167,
+          1048,
+          293
+        ],
+        "trace": "28087e0eaa974a849f012109e54cba3f",
+        "observed": "Ready"
+      }
+    },
+    {
+      "number": 5,
+      "name": "Locate editor and enter Unicode text",
+      "status": "passed",
+      "evidence": {
+        "route": [
+          "uiautomator2"
+        ],
+        "observed": "自动化 QA42 123",
+        "unicode_trace": "26c4222dfbf547ef93b2e5258091b31e",
+        "ascii_trace": "6fa0573b37c94f50bda11d5c8693f1af",
+        "ime_restored": true
+      }
+    },
+    {
+      "number": 6,
+      "name": "Swipe scrollable list",
+      "status": "passed",
+      "evidence": {
+        "previous_rows": [
+          "Row 1",
+          "Row 2",
+          "Row 3",
+          "Row 4",
+          "Row 5",
+          "Row 6",
+          "Row 7",
+          "Row 8",
+          "Row 9",
+          "Row 10",
+          "Row 11"
+        ],
+        "current_rows": [
+          "Row 9",
+          "Row 10",
+          "Row 11",
+          "Row 12",
+          "Row 13",
+          "Row 14",
+          "Row 15",
+          "Row 16",
+          "Row 17",
+          "Row 18",
+          "Row 19"
+        ],
+        "trace": "3ef62b2641ae4294bcfa8b0577d922e4"
+      }
+    },
+    {
+      "number": 7,
+      "name": "Escalate from a stable hierarchy with absent canvas text",
+      "status": "passed",
+      "evidence": {
+        "native_nodes": 54,
+        "native_label_matches": 0,
+        "route": [
+          "uiautomator2",
+          "ocr"
+        ]
+      }
+    },
+    {
+      "number": 8,
+      "name": "Recognize OCR word and screen coordinates",
+      "status": "passed",
+      "evidence": {
+        "word": {
+          "source": "ocr",
+          "bounds": [
+            418,
+            485,
+            666,
+            561
+          ],
+          "text": "ORBIT",
+          "resource_id": "",
+          "class_name": "",
+          "description": "",
+          "package": "",
+          "visible": true,
+          "clickable": null,
+          "editable": null,
+          "enabled": null,
+          "focused": null,
+          "checked": null,
+          "selected": null,
+          "scrollable": null,
+          "password": false,
+          "confidence": 0.9952519178390503,
+          "native_bounds": null,
+          "route": [
+            "uiautomator2",
+            "ocr"
+          ]
+        },
+        "partial_native_target": {
+          "source": "uiautomator2+ocr",
+          "bounds": [
+            405,
+            469,
+            680,
+            574
+          ],
+          "text": "ORBIT",
+          "resource_id": "dev.phoneautomation.fixture:id/board",
+          "class_name": "android.view.View",
+          "description": "",
+          "package": "dev.phoneautomation.fixture",
+          "visible": true,
+          "clickable": true,
+          "editable": false,
+          "enabled": true,
+          "focused": false,
+          "checked": false,
+          "selected": false,
+          "scrollable": false,
+          "password": false,
+          "confidence": 0.998844039440155,
+          "native_bounds": [
+            32,
+            411,
+            1048,
+            632
+          ],
+          "route": [
+            "uiautomator2",
+            "ocr_region"
+          ]
+        }
+      }
+    },
+    {
+      "number": 9,
+      "name": "Dispatch ADB tap at the resolved target",
+      "status": "passed",
+      "evidence": {
+        "entry_point": "JSONL --serve",
+        "steps": [
+          {
+            "operation": "tap",
+            "acknowledged": true,
+            "point": [
+              542,
+              521
+            ]
+          }
+        ],
+        "trace": "7a0b9dfc8f48463fae9944d441cc6bf2",
+        "bounds": [
+          405,
+          469,
+          680,
+          574
+        ]
+      }
+    },
+    {
+      "number": 10,
+      "name": "Verify before/after state and screenshot evidence",
+      "status": "passed",
+      "evidence": {
+        "trace": "7a0b9dfc8f48463fae9944d441cc6bf2",
+        "status": "verified",
+        "success": true,
+        "before": "Ready",
+        "after": "Canvas pressed",
+        "fingerprints": [
+          "fdcde0bcd13867557406",
+          "15859048e69fe8630c30"
+        ],
+        "screenshots": {
+          "before": "real-device-before.png",
+          "after": "real-device-after.png"
+        }
+      }
+    }
+  ],
+  "cleanup": {
+    "close_app": "package_stopped",
+    "fixture_removed": true,
+    "input_method_restored": true,
+    "display_returned_to_sleep": true
+  },
+  "additional_checks": {
+    "vision_handoff": {
+      "code": "VISION_REQUIRED",
+      "size": [
+        1080,
+        2400
+      ],
+      "task": "a violet triangle in the top-left corner"
+    },
+    "local_webview": {
+      "target_source": "uiautomator2",
+      "verification": {
+        "requested": {
+          "element": {
+            "hint": "Web content opened"
+          }
+        },
+        "element": {
+          "source": "uiautomator2",
+          "bounds": [
+            21,
+            360,
+            1063,
+            412
+          ],
+          "text": "Web content opened",
+          "resource_id": "",
+          "class_name": "android.widget.TextView",
+          "description": "",
+          "package": "dev.phoneautomation.fixture",
+          "visible": true,
+          "clickable": false,
+          "editable": false,
+          "enabled": true,
+          "focused": false,
+          "checked": false,
+          "selected": false,
+          "scrollable": false,
+          "password": false,
+          "confidence": null,
+          "native_bounds": null
+        },
+        "route": [
+          "uiautomator2"
+        ]
+      },
+      "trace": "411e14628fbe48ac80b0fe46b13ed4cf"
+    }
+  },
+  "finished_at": "2026-11-21T11:06:26.409965+00:00"
+}
