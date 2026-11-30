@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.phoneautomation.boundime" android:versionCode="1" android:versionName="1">
+  <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="29"/>
+  <application android:label="Phone Automation Field Input" android:allowBackup="false">
+    <service android:name=".BoundKeyboard" android:exported="true" android:permission="android.permission.BIND_INPUT_METHOD">
+      <intent-filter><action android:name="android.view.InputMethod"/></intent-filter>
+      <meta-data android:name="android.view.im" android:resource="@xml/input_method"/>
+    </service>
+  </application>
+</manifest>

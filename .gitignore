@@ -5,3 +5,8 @@ __pycache__/
 artifacts/
 build/
 dist/
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore

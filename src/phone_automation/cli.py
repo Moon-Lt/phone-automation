@@ -9,12 +9,14 @@ from uuid import uuid4
 from .actions import connect_device, list_devices
 from .contract import MUTATIONS, schema, validate_request
 from .errors import PhoneError, log, trace_id
+from .ocr import RapidOcr
 
 
 class Session:
-    def __init__(self, artifacts=None, *, persistent=False):
+    def __init__(self, artifacts=None, *, persistent=False, fast_region_ocr=False):
         self.artifacts, self.current, self.serial = artifacts, None, None
         self.persistent = persistent
+        self.fast_region_ocr = fast_region_ocr
 
     def close(self):
         if self.current is not None:
@@ -40,7 +42,9 @@ class Session:
                     if action == "connect_device" or serial is not None:
                         self.serial = serial or params.get("address")
                     self.close()
-                    self.current = connect_device(self.serial, address=params.get("address"), artifacts=self.artifacts)
+                    options = {"ocr": RapidOcr(fast_regions=True)} if self.fast_region_ocr else {}
+                    self.current = connect_device(self.serial, address=params.get("address"),
+                                                  artifacts=self.artifacts, **options)
                     if self.persistent:
                         self.current.__enter__()
                     self.serial = self.current.serial
@@ -78,6 +82,8 @@ def main(argv=None):
     mode.add_argument("--schema", action="store_true", help="Print JSON Schema for accepted requests")
     mode.add_argument("--serve", action="store_true", help="Process one JSON request per line until EOF")
     parser.add_argument("--artifacts", help="Directory for screenshots")
+    parser.add_argument("--fast-region-ocr", action="store_true",
+                        help="Use a 384-pixel detector short side for cropped OCR")
     parser.add_argument("--verbose", action="store_true", help="Log command names and timings to stderr")
     args = parser.parse_args(argv)
     for stream in (sys.stdin, sys.stdout):
@@ -91,14 +97,14 @@ def main(argv=None):
     if args.schema:
         print(json.dumps(schema(), ensure_ascii=False, indent=2))
         return 0
-    session = Session(args.artifacts, persistent=args.serve)
+    session = Session(args.artifacts, persistent=args.serve, fast_region_ocr=args.fast_region_ocr)
     try:
         if args.serve:
             for line in sys.stdin:
-                print(json.dumps(session.handle(line), ensure_ascii=False), flush=True)
+                print(json.dumps(session.handle(line), ensure_ascii=False, separators=(",", ":")), flush=True)
             return 0
         reply = session.handle(sys.stdin.read())
-        print(json.dumps(reply, ensure_ascii=False), flush=True)
+        print(json.dumps(reply, ensure_ascii=False, separators=(",", ":")), flush=True)
         return 0 if reply["ok"] else 1
     finally:
         session.close()

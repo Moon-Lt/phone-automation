@@ -9,6 +9,16 @@ from .errors import PhoneError
 from .models import Element, Page, Selector, clip
 
 
+def redact_password_text(xml: str) -> str:
+    root = ET.fromstring(xml)
+    masked = False
+    for node in root.iter("node"):
+        if node.get("password") == "true" and node.get("text"):
+            node.set("text", "")
+            masked = True
+    return ET.tostring(root, encoding="unicode") if masked else xml
+
+
 def parse_hierarchy(xml: str, size: tuple[int, int]) -> list[Element]:
     try:
         root = ET.fromstring(xml)
@@ -51,15 +61,18 @@ class UIAutomator:
     def _rpc(self, method, *args, timeout=8, optional=False):
         import uiautomator2 as u2
 
-        if optional and method in self._missing_methods:
+        signature = (method, len(args))
+        if optional and signature in self._missing_methods:
             return NotImplemented
         try:
             if self._client is None:
                 self._client = u2.connect(self.device.serial)
             return getattr(self._client.jsonrpc, method)(*args, http_timeout=timeout)
         except Exception as exc:
-            if optional and ("-32601" in str(exc) or "method not found" in str(exc).lower()):
-                self._missing_methods.add(method)
+            message = str(exc).lower()
+            unsupported_overload = signature == ("dumpWindowHierarchy", 3) and "-32602" in message
+            if optional and ("-32601" in message or "method not found" in message or unsupported_overload):
+                self._missing_methods.add(signature)
                 return NotImplemented
             self._client = None
             self.last_page = None
@@ -75,8 +88,21 @@ class UIAutomator:
         self.last_page = page
         return page
 
+    def read_active(self) -> Page:
+        # A one-window snapshot cannot establish uniqueness across all windows.
+        self.last_page = None
+        xml = self._rpc("dumpWindowHierarchy", False, 64, True, optional=True)
+        if xml is NotImplemented:
+            raise PhoneError("ACTIVE_WINDOW_UNSUPPORTED", "This UIAutomator2 server does not support active-window hierarchies.")
+        page = self._page_from_xml(xml)
+        if sum(not element.ancestors for element in page.elements) > 1:
+            raise PhoneError("ACTIVE_WINDOW_UNSUPPORTED", "The server returned multiple roots for an active-window request.")
+        return page
+
     def _read_page(self):
-        xml = self._rpc("dumpWindowHierarchy", False, 64)
+        return self._page_from_xml(self._rpc("dumpWindowHierarchy", False, 64))
+
+    def _page_from_xml(self, xml):
         if xml == "":
             xml = "<hierarchy/>"
         if not isinstance(xml, str):

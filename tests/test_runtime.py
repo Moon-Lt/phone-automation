@@ -1,5 +1,7 @@
 from dataclasses import replace
+from contextlib import nullcontext
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -50,6 +52,7 @@ def test_visual_postcondition_includes_screen_and_ocr_source(rig):
 
 
 def test_observed_change_and_no_effect_never_claim_semantic_success(rig):
+    rig.state.page = page(native("Before"))
     rig.device.tap.side_effect = lambda *_: setattr(rig.state, "page", page(native("New")))
     result = rig.phone.tap(5, 9, timeout=0.1)
     assert result["status"] == "observed_change" and result["success"] is None
@@ -92,10 +95,12 @@ def test_scroll_respects_identified_container(rig):
 def test_input_verification_checks_the_same_editor(rig):
     edit = native("abc", class_name="android.widget.EditText", resource_id="demo:id/input", focused=True, editable=True)
     rig.state.page = page(edit)
-    rig.device.input_text.side_effect = lambda txt, **_: setattr(rig.state, "page", page(edit, native(txt)))
+    binding = Mock()
+    rig.device.bound_editor.side_effect = lambda editor: nullcontext(binding)
+    binding.commit.side_effect = lambda text: setattr(rig.state, "page", page(edit, native(text)))
     result = rig.phone.input_text("hello", selector={"resource_id": edit.resource_id}, timeout=0.1)
     assert result["success"] is None and result["error"]["code"] == "NO_CONFIRMATION"
-    rig.device.input_text.side_effect = lambda txt, **_: setattr(rig.state, "page", page(replace(edit, text="a" + txt + "bc")))
+    binding.commit.side_effect = lambda text: setattr(rig.state, "page", page(replace(edit, text="a" + text + "bc")))
     result = rig.phone.input_text("hello", selector={"resource_id": edit.resource_id})
     assert result["success"] and result["evidence"] == "text_observed_in_target_editor"
     rig.device.set_text.assert_not_called()

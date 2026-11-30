@@ -1,6 +1,6 @@
 # Android 实机验收记录
 
-2026 年 11 月 21 日，在 Windows 主机上通过 USB 对一台小米 M2012K11AC 运行了 `tests/accept_device.py`。手机运行 Android 12（SDK 32），竖屏分辨率为 1080 × 2400。测试使用项目内附的 `dev.phoneautomation.fixture`，该 APK 包含原生控件、自绘 Canvas 及离线 WebView。每项检查的执行证据、跟踪 ID、依赖版本、APK 哈希与运行时间保存在 [原始 JSON](real-device.json)。
+2026 年 11 月 21 日，在 Windows 主机上通过 USB 对一台小米 M2012K11AC 运行了 `tests/accept_device.py`。手机运行 Android 12（SDK 32），竖屏分辨率为 1080 × 2400。测试使用项目内附的 `dev.phoneautomation.fixture`，该 APK 包含原生控件、自绘 Canvas 及离线 WebView。每项检查的执行证据、跟踪 ID、依赖版本、APK 哈希与运行时间见 [脱敏 JSON](real-device.json)。
 
 | 验收项 | 实机观察 | 结果 |
 | --- | --- | --- |
@@ -21,6 +21,6 @@
 
 本次只有一台 USB 手机，设备的无线调试开关为关闭。无线连接命令、连接错误和多设备选择均有离线回归覆盖，真实 Wi-Fi 链路和多台真机并发尚未实测。外部视觉提供器使用接口测试覆盖，实机验证到截图交接为止。
 
-同一版本通过了 43 项离线回归，涵盖原生定位、空树和加载态、局部 OCR、目标歧义、过期坐标、输入法绑定与恢复、执行回执丢失、验证超时及 JSON 协议。Skill 入口通过格式校验，构建出的 Python wheel 可导出全部 17 种操作的 Schema。
+该次实机验收对应的版本通过了 43 项离线回归，涵盖原生定位、空树和加载态、局部 OCR、目标歧义、过期坐标、输入法绑定与恢复、执行回执丢失、验证超时及 JSON 协议。Skill 入口通过格式校验，当时构建的 Python wheel 可导出 17 种操作的 Schema。
 
 首次实测发现输入法切换完成时编辑器仍可能未绑定。执行层现等待 `mBoundToMethod=true` 再发送文字，回归测试也覆盖了输入广播失败后的键盘恢复。复验使用同一台手机与相同测试条件。

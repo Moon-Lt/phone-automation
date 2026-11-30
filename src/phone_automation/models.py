@@ -103,6 +103,12 @@ class Display:
             return self.focused_window.split("/", 1)[0] == package
         return True
 
+    @property
+    def focused_package(self) -> str | None:
+        if self.focused_window and "/" in self.focused_window:
+            return self.focused_window.split("/", 1)[0]
+        return self.package if self.shows_package(self.package) else None
+
 
 @dataclass
 class Page:
@@ -110,10 +116,8 @@ class Page:
     elements: list[Element]
     xml: str = field(repr=False)
 
-    def scoped(self, selector: Selector) -> list[Element]:
-        if not selector.within:
-            return self.elements
-        scope = dict(selector.within)
+    def scope_indexes(self, within: dict) -> set[int]:
+        scope = dict(within)
         label = scope.pop("contains_text", None)
         ancestors = {i for i, e in enumerate(self.elements)
                      if e.visible and all(getattr(e, k) == v for k, v in scope.items())}
@@ -121,10 +125,33 @@ class Page:
             contains = {index for i, e in enumerate(self.elements) if e.visible and e.text == label
                         for index in (*e.ancestors, i)}
             ancestors &= contains
+        return ancestors
+
+    def scoped(self, selector: Selector) -> list[Element]:
+        if not selector.within:
+            return self.elements
+        ancestors = self.scope_indexes(selector.within)
         return [e for e in self.elements if ancestors.intersection(e.ancestors)]
 
     def native_matches(self, selector):
         return [e for e in self.scoped(selector) if e.visible and e.bounds and selector.matches(e)]
+
+    @cached_property
+    def has_foreground_tree(self) -> bool:
+        package = self.display.focused_package
+        return bool(package) and any(e.visible and e.bounds and e.package == package for e in self.elements)
+
+    def confirms_absence(self, selector: Selector) -> bool:
+        return self.has_foreground_tree and not self.native_matches(selector)
+
+    def changed_from(self, before: Page) -> bool:
+        old, new = before.display, self.display
+        # Two identified foreground components independently establish a navigation,
+        # even when their accessibility trees are temporarily unavailable.
+        if (old.package and new.package and old.shows_package(old.package) and new.shows_package(new.package)
+                and (old.package != new.package or (old.activity and new.activity and old.activity != new.activity))):
+            return True
+        return before.has_foreground_tree and self.has_foreground_tree and before.fingerprint != self.fingerprint
 
     @property
     def loading(self) -> bool:
@@ -133,9 +160,15 @@ class Page:
 
     @cached_property
     def fingerprint(self) -> str:
-        visible = [e for e in self.elements if e.visible]
-        active = [e for e in visible if not e.package or e.package == self.display.package]
-        rows = [e.public() for e in active or visible]
+        visible = [i for i, e in enumerate(self.elements) if e.visible]
+        owner = self.display.focused_package or self.display.package
+        selected = [i for i in visible if self.elements[i].package in ("", owner)] or visible
+        positions = {i: position for position, i in enumerate(selected)}
+        rows = []
+        for i in selected:
+            e = self.elements[i]
+            parent = next((positions[j] for j in reversed(e.ancestors) if j in positions), None)
+            rows.append([parent, e.public()])
         data = json.dumps([asdict(self.display), rows], sort_keys=True).encode()
         return sha256(data).hexdigest()[:20]
 
@@ -143,10 +176,24 @@ class Page:
         visible = [e for e in self.elements if e.visible and
                    (e.text or e.description or e.clickable or e.editable or e.scrollable)]
         visible.sort(key=lambda e: e.package != self.display.package)
-        return {**asdict(self.display), "fingerprint": self.fingerprint,
+        return {**asdict(self.display), "fingerprint": self.fingerprint, "fingerprint_version": 2,
                 "loading": self.loading, "node_count": len(self.elements),
                 "elements": [e.public() for e in visible[:limit]],
                 "omitted": max(0, len(visible) - limit)}
+
+
+def share_element_fields(summary: dict) -> dict:
+    """Factor repeated attributes from public (already password-masked) rows."""
+    rows = summary["elements"]
+    if len(rows) < 2:
+        return summary
+    fields = ("source", "package", "visible", "clickable", "editable", "enabled", "focused",
+              "checked", "selected", "scrollable", "password", "confidence", "native_bounds")
+    defaults = {k: rows[0][k] for k in fields if all(row[k] == rows[0][k] for row in rows[1:])}
+    if not defaults:
+        return summary
+    elements = [{k: v for k, v in row.items() if k not in defaults} for row in rows]
+    return {**summary, "element_defaults": defaults, "elements": elements}
 
 
 @dataclass

@@ -56,14 +56,19 @@ def test_transient_empty_and_loading_retry_the_native_tree(rig):
 
 def test_persistent_loading_and_changing_pages_stay_out_of_ocr(rig):
     rig.state.page = page(native(class_name="android.widget.ProgressBar"))
+    frames = (screen("white"), screen("black"))
+    rig.device.screen.side_effect = lambda: frames[rig.device.screen.call_count % 2]
     with pytest.raises(PhoneError) as err:
         rig.phone.find_element(text="Missing")
     assert err.value.code == "PAGE_LOADING"
+    assert rig.device.screen.call_count >= 2
+    rig.device.screen.reset_mock()
     rig.ui.read.side_effect = lambda: page(native(str(rig.ui.read.call_count)))
     with pytest.raises(PhoneError) as err:
         rig.phone.find_element(text="Missing")
     assert err.value.code == "PAGE_UNSTABLE"
     rig.device.screen.assert_not_called()
+    rig.ocr.recognize.assert_not_called()
 
 
 def test_stable_empty_tree_uses_ocr_once_per_identical_frame(rig):

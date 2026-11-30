@@ -20,7 +20,7 @@ def main() -> int:
     reply = Session().handle(json.dumps(request))
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    print(json.dumps(reply, ensure_ascii=False))
+    print(json.dumps(reply, ensure_ascii=False, separators=(",", ":")))
     return 0 if reply["ok"] else 1
 
 

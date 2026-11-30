@@ -7,14 +7,14 @@ import time
 
 from .adb import Adb
 from .app_query import PackageQuerySession, query_apps
-from .contract import NATIVE, PREVIEW, TIMEOUT, validate
+from .contract import NATIVE, PAGE_STATE, PREVIEW, TIMEOUT, UI_HIERARCHY, validate
 from .errors import PhoneError
-from .frames import preview_bytes, record_frame
-from .models import Selector
+from .frames import active_frame_page, preview_bytes, record_frame
+from .models import Selector, share_element_fields
 from .ocr import OcrEngine, RapidOcr
 from .perception import Match, Perception
 from .runtime import Runtime
-from .uiautomator import UIAutomator
+from .uiautomator import UIAutomator, redact_password_text
 from .vision import VisionProvider
 
 
@@ -83,23 +83,34 @@ class Phone:
     def query_apps(self, *, name: str | None = None, package: str | None = None) -> dict:
         return query_apps(self.device, name=name, package=package, session=self._package_queries)
 
-    def get_screen(self, *, preview=True, scale=None, quality=None):
-        validate({k: v for k, v in dict(preview=preview, scale=scale, quality=quality).items() if v is not None}, PREVIEW)
+    def get_screen(self, *, preview=True, scale=None, quality=None, strict_page=False):
+        options = {k: v for k, v in dict(preview=preview, scale=scale, quality=quality).items() if v is not None}
+        validate({**options, "strict_page": strict_page}, PREVIEW)
         scale = scale if scale is not None else (0.5 if preview else 1)
         quality = quality if quality is not None else 80
         display = self.device.display()
+        fingerprint = active_frame_page(self.perception, display).fingerprint if strict_page else None
         data = preview_bytes(self.perception, scale, quality) if preview else self.device.screen().png
-        if self.device.display() != display:
+        if strict_page:
+            if active_frame_page(self.perception, display).fingerprint != fingerprint:
+                raise PhoneError("PAGE_CHANGED", "The page hierarchy changed during capture.", retryable=True)
+        elif self.device.display() != display:
             raise PhoneError("PAGE_CHANGED", "The foreground window changed during capture.", retryable=True)
         return record_frame(self.perception.artifacts, data, self.serial, display,
-                            preview=preview, scale=scale, quality=quality)
+                            preview=preview, scale=scale, quality=quality, page_fingerprint=fingerprint)
 
-    def get_ui_hierarchy(self):
+    def get_ui_hierarchy(self, *, redact_passwords=False):
+        validate({"redact_passwords": redact_passwords}, UI_HIERARCHY)
         page = self.perception.ui.read()
-        return {**asdict(page.display), "xml": page.xml, "elements": [e.public() for e in page.elements]}
+        xml = redact_password_text(page.xml) if redact_passwords else page.xml
+        return {**asdict(page.display), "xml": xml, "elements": [e.public() for e in page.elements]}
 
-    def get_page_state(self):
-        return self.perception.ui.read().summary()
+    def get_page_state(self, *, window="all", format="full"):
+        validate({"window": window, "format": format}, PAGE_STATE)
+        ui = self.perception.ui
+        page = ui.read_active() if window == "active" else ui.read()
+        summary = page.summary()
+        return share_element_fields(summary) if format == "shared" else summary
 
     def read_ocr(self):
         screen = self.device.screen()
@@ -142,10 +153,10 @@ class Phone:
         while True:
             remaining = max(0, end - time.monotonic())
             result = self.perception.ui.wait_native(query, remaining, gone=True)
-            if result is True or (result is not False and not self.perception.ui.read().native_matches(query)):
+            if result is True or (result is not False and self.perception.ui.read().confirms_absence(query)):
                 return {"gone": True, "selector": selector}
             if result is False or time.monotonic() >= end:
-                raise PhoneError("WAIT_TIMEOUT", "The native target is still present.", retryable=True)
+                raise PhoneError("WAIT_TIMEOUT", "Could not confirm that the native target disappeared.", retryable=True)
             time.sleep(min(self.perception.poll, max(0, end - time.monotonic())))
 
     def execute_action(self, operation=None, **params) -> dict:
@@ -153,8 +164,8 @@ class Phone:
             operation = params.pop("action", None)
         return self.runtime.execute(operation, params)
 
-    def tap(self, x=None, y=None, *, selector=None, **feedback):
-        params = {k: v for k, v in dict(x=x, y=y, selector=selector).items() if v is not None}
+    def tap(self, x=None, y=None, *, selector=None, frame=None, frame_guard=None, **feedback):
+        params = {k: v for k, v in dict(x=x, y=y, selector=selector, frame=frame, frame_guard=frame_guard).items() if v is not None}
         return self.execute_action("tap", **params, **feedback)
 
     def swipe(self, start, end, duration_ms=400, **feedback):

@@ -1,8 +1,22 @@
 # Phone Automation
 
+[English](README.en.md)
+
 供 Computer Agent 调用的 Android 手机自动化 Skill。Python API 和 JSON 命令行共用同一个运行时。UIAutomator2 负责读控件树，RapidOCR 在本机识别缺失的文字，所有设备操作通过 ADB 执行。默认配置可以离线运行，安装依赖时需要网络或本地包源。
 
-本项目已在一台小米 M2012K11AC 上完成十项 USB 实机验收，还验证了本地 WebView 页面和视觉请求交接。运行条件、逐项记录及原始截图见 [验收报告](verification/ACCEPTANCE.md)。
+- **读取页面**。按控件 ID、文字或容器定位，必要时对截图运行本地 OCR。
+- **执行并核验**。点击、输入或滚动后，通过 `expect` 检查控件、字段内容或页面状态。
+- **接入 Agent**。`SKILL.md` 提供调用规则，`--schema` 导出 JSON Schema，`--serve` 通过 JSONL 复用设备会话。
+
+## 实机演示
+
+测试 App 在 Canvas 上绘制 `ORBIT`。控件树里没有对应文字，Phone Automation 从截图识别文字并点击，随后回读到 `Canvas pressed`。
+
+| 识别前的页面 | 点击后的页面 |
+| --- | --- |
+| <img src="verification/real-device-before.png" alt="测试 App 显示 Ready 和 ORBIT" width="216"> | <img src="verification/real-device-after.png" alt="测试 App 显示 Canvas pressed" width="216"> |
+
+该次演示在一台通过 USB 连接的 Android 12 手机上完成。还覆盖了原生控件、输入、滚动、离线 WebView 和视觉请求交接。[实机验收报告](verification/ACCEPTANCE.md)
 
 ## 安装与首次读取
 
@@ -10,13 +24,15 @@
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[test]"
+.\.venv\Scripts\python.exe -m pip install .
 adb devices -l
 $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
-'{"action":"get_device_info"}' | .\.venv\Scripts\python.exe -m phone_automation
+'{"action":"list_devices"}' | .\.venv\Scripts\python.exe -m phone_automation
 ```
 
-Linux 和 macOS 使用 `.venv/bin/python`。仅运行 Skill 时可安装 `python -m pip install .`。普通原生控件定位无需加载 OCR 模型，RapidOCR 的中文、英文识别模型随依赖包安装。UIAutomator2 首次读取会通过 ADB 部署其服务。整段填写首选 `set_text`。当需要通过输入法写入时，Skill 会按需安装 UIAutomator2 自带的输入法，写入后恢复先前的输入法与启用状态。
+Linux 和 macOS 使用 `.venv/bin/python`。开发和测试使用 `python -m pip install -e ".[test]"`。拿到 Release 的 wheel 后，也可用 `python -m pip install ./phone_automation-0.1.0-py3-none-any.whl` 安装。普通原生控件定位无需加载 OCR 模型，RapidOCR 的中文、英文识别模型随依赖包安装。UIAutomator2 首次读取会通过 ADB 部署其服务。整段填写首选 `set_text`。追加文字或触发编辑器动作时，显式选择器使用随包提供的专用输入法。面向当前焦点的 Unicode 输入可使用 UIAutomator2 的输入法。
+
+确认设备已连接后，用 `{"action":"get_page_state","params":{"window":"active","format":"shared"}}` 读取活动窗口，或直接用 `python -m phone_automation --schema` 查看接口。
 
 ### USB、无线和多设备
 
@@ -41,12 +57,13 @@ Android 11 及以上的无线调试使用手机设置页显示的配对端口和
 | `list_devices`、`connect_device` | 可选 `address` 用于无线连接 | 设备清单或绑定结果 |
 | `get_device_info`、`get_current_app` | 无 | 型号、系统版本、屏幕尺寸，或前台包和 Activity |
 | `query_apps` | 可选 `name` 或 `package`，最多一个 | 应用名与包名互查，省略过滤时列出可启动应用 |
-| `get_screen` | 可选 `scale`、`quality`，原图传 `preview:false` | 默认返回缩放 JPEG，含 `frame`、图片 `size` 和原屏 `screen_size` |
-| `get_ui_hierarchy`、`get_page_state` | 无 | 完整 XML 与元素列表，或页面摘要 |
+| `get_screen` | 可选 `scale`、`quality`、`strict_page`，原图传 `preview:false` | 默认返回缩放 JPEG，含 `frame`、图片 `size` 和原屏 `screen_size`；严格模式把活动窗口指纹绑定到 frame |
+| `get_ui_hierarchy` | 可选 `redact_passwords` | 完整 XML 与元素列表；传 `true` 时清空 XML 中密码节点的 `text`，默认保留原始 XML |
+| `get_page_state` | 可选 `window`（`all`、`active`）与 `format`（`full`、`shared`） | 窗口摘要，默认 `all` 和 `full` |
 | `find_element`、`wait_for_element` | `selector`，等待时可传 `timeout` | 唯一可见元素、边界、属性和定位路径 |
 | `wait_until_gone` | 原生 `selector`，可选 `timeout` | 手机端等目标消失，返回 `gone:true` |
 | `read_ocr` | 无 | 主动读取整屏 OCR 行、置信度、坐标和截图 |
-| `tap` | `selector` 或一对 `x`、`y`，坐标可带 `frame` | 绑定截图时校验设备、窗口和局部像素，自动将图片坐标换算为原屏坐标 |
+| `tap` | `selector` 或一对 `x`、`y`，坐标可带 `frame` 和 `frame_guard` | 绑定截图时校验设备、窗口和局部像素，自动换算坐标；`frame_guard` 可同时校验原生控件、祖先范围与触点位置 |
 | `set_text` | `text`，可选 `selector` | 填写或替换整个目标字段并逐字核验。传空字符串可清空 |
 | `input_text` | `text`，可选 `selector` | 在目标字段的光标处插入，或替换当前选区 |
 | `swipe`、`scroll` | `start`、`end`，或 `direction` 与可选容器 `selector` | 滑动或向指定内容方向滚动，可设 `duration_ms` |
@@ -57,6 +74,8 @@ Android 11 及以上的无线调试使用手机设置页显示的配对端口和
 | `launch_app`、`close_app` | `package`，启动可传 `activity` | 核验前台包或 Activity，关闭时检查当前 Android 用户的 stopped 状态 |
 
 所有改变设备状态的操作都可传 `expect`、`timeout` 和 `capture`。`timeout` 单位为秒，动作默认验证 4 秒，`wait_for_element` 默认等待 10 秒。轮询期限与单次 ADB、UI RPC 和 OCR 推理耗时分别计时。ADB 默认每条命令最多等待 10 秒，安装输入法最多等待 60 秒。`get_page_state` 返回最多 50 个有标签或可交互的可见控件，`omitted` 给出其余数量。完整树可由 `get_ui_hierarchy` 获取。
+
+普通页面可使用 `phone.get_page_state(window="active", format="shared")`。活动窗口由 Android 确定，弹窗或输入法取得活动窗口时，返回的控件可能属于它们。旧版服务不支持该查询时返回 `ACTIVE_WINDOW_UNSUPPORTED`。需要同时观察多个窗口时传 `window="all"`。`shared` 把本页相同的控件属性提取到 `element_defaults`，保留元素顺序、空值和布尔值。读取单个元素可用 `{**page.get("element_defaults", {}), **element}`。JSON 与 JSONL 请求回包采用紧凑分隔符。
 
 ### 查询应用
 
@@ -95,7 +114,11 @@ print(result)
 
 一次点击可组合 `{"package":"dev.example","element":{"text":"结果"}}` 作为成功条件。OCR 或视觉验证会附带识别到的目标和画面。原生路径按需截图，显式 `capture:true` 会保存操作前后的画面。
 
-`set_text` 默认通过 ADB 上的 UIAutomator2 服务直写。目标明确拒绝直写且可重新确认时，回退到 ADB 输入法整段替换。两条路径都能处理中文、多行和 Emoji，`steps[].method` 记录实际使用的方法。即使提供了 `expect`，`set_text` 也要在同一个编辑器读到完整值才会验证通过。`text_verification` 给出匹配结果和读取来源。若控件替换字符、截断文案或无法确认文字，检查当前字段再继续。
+`set_text` 默认通过 UIAutomator2 直写。用 `within` 指定卡片时，设备写入与回读均保留容器条件。支持按容器属性定位，或由容器内的标题定位到同父分支中的编辑器。设备无法表达复杂层级、仅能视觉定位编辑器，或原生写入明确不支持时，限定范围的请求返回 `EDITOR_SCOPE_UNSUPPORTED`。省略 `within` 的请求可在重新确认目标后使用 ADB 输入法回退。中文、多行和 Emoji 均走同一套回读验证，`steps[].method` 给出实际派发方式。即使提供了 `expect`，也要在目标编辑器读到完整值才会验证通过。编辑器消失或文字截断时，检查 `executed`、`steps` 和 `text_verification` 后再继续。
+
+显式传 `selector` 的 `input_text` 与 `editor_action` 使用 `assets/bound-input.apk`（`dev.phoneautomation.boundime`）。Skill 先取得当前 Android 编辑连接的一次性凭据，再核对原选择器、卡片范围和焦点。文字插入与替换选区由该连接的 `commitText` 执行，搜索或下一项使用 `performEditorAction`。编辑连接变更、重启或过期后，该凭据失效。输入法回执表示提交情况，效果确认仍取决于字段回读或请求的业务条件。若应用原位更换业务对象且复用同一个输入连接，业务归属还需要应用自身的身份信息。省略 `selector` 保留当前焦点语义。
+
+使用专用输入法后会恢复原选择和启用状态，并清理本次临时安装。若设备已有同包名、不同 APK，会返回 `IME_PACKAGE_CONFLICT`。该组件无网络权限，其控制广播需要 Android 的 `DUMP` 权限。Android 6–9 的旧式输入法命令仅在可确认的单用户主用户环境使用。重建专用组件可用 JDK 17 和 Android SDK 35 执行 `python scripts/build_bound_input.py <SDK目录>`，重建会生成新的签名及 APK 哈希。
 
 ### 错误处理
 
@@ -111,11 +134,22 @@ print(result)
 | `TEXT_NOT_VERIFIED`、`UI_RPC_ERROR` | 检查写入回执与目标字段的实际内容，确认后再执行发送等后续动作 |
 | `ADB_TIMEOUT`、`ADB_RECEIPT_LOST`、`NO_CONFIRMATION`、`POSTCONDITION_TIMEOUT` | 检查回执、页面与截图，分别判断命令是否送达、请求的效果是否已经出现 |
 | `FRAME_UNAVAILABLE` | 在同一个任务产物目录里重新获取截图 |
+| `EDITOR_IDENTITY_UNAVAILABLE`、`EDITOR_SCOPE_UNSUPPORTED` | 重新观察并匹配能确认焦点和归属的原生编辑器；检查设备是否支持按该范围派发 |
+| `EDITOR_IDENTITY_UNCONFIRMED` | 已观察到结果提示，但同窗口、同位置的编辑器已无法确认原归属；检查 `executed` 与 `postcondition.editor_scope_confirmed` |
+| `IME_PACKAGE_CONFLICT` | 当前用户已安装同名但内容不同或无法核验的输入组件，检查包的来源 |
 | `SCROLL_END`、`SCROLL_LIMIT` | 查看最后一屏和滚动次数，确认目标容器、方向及剩余范围 |
 | `USER_UNAVAILABLE`、`LINK_UNRESOLVED` | 检查当前 Android 用户和目标链接的应用处理器 |
 | `VISION_REQUIRED`、`OCR_UNAVAILABLE`、`VISION_INVALID` | 检查视觉请求或识别器详情。视觉提供器的返回值须符合 `VisionTarget` 接口 |
 
+`expect.attributes` 的形式是 `{"selector": {...}, "values": {"checked": true}}`。`expect.count` 的形式是 `{"selector": {...}, "equals": 3}`，它只计算当前可见树中的原生匹配。`expect.editor` 可以传 `{"text": "完整预期文本"}`，也可以同时传成对的 `selection_start` 和 `selection_end`。选区位置按 Android `InputConnection` 的 UTF-16 code unit 计数，带 `selector` 的 `input_text` 使用临时输入连接读取完整字段和选区。它适合检查追加或替换后的完整值与光标位置。`text_verification.matched` 只表示字段回读符合当前验证规则，任务结果仍以最终 `status` 和后置条件为准。
+
 ## 感知与执行
+
+页面摘要的 `fingerprint_version:2` 将可见控件与其父节点的关系计入指纹；跨版本保存的指纹应按版本分别比较。判断 `expect.changed` 和基于控件树的消失条件时，空树或缺少前台节点会触发复读，直到取得证据或超时。已能从前后台组件识别出的 Activity 或包切换也可作为页面变化证据。
+
+使用截图点选重复按钮时，可让 `tap` 同时确认截图坐标在指定卡片的唯一控件内。例：`frame_guard={"resource_id":"com.example:id/open","within":{"resource_id":"com.example:id/card","contains_text":"商品 A"}}`。仅有视觉按钮时可只传 `within`。对于没有原生锚点的整个页面，`get_screen(strict_page=True)` 会把当时的活动窗口树与截图绑定。使用该 frame 时，页面内其他控件的结构变化也可能令点击返回 `PAGE_CHANGED`。这两种检查均在 ADB 坐标派发前执行。
+
+查找未暴露在树中的文字时，如果前台有进度条且没有已知目标范围，Skill 会在两次结构与前台像素一致后尝试 OCR。目标区域有独立锚点时，仍可在该区域稳定后直接识别。`loading` 表示单次观测看到了进度条。会话内按图像像素、范围与屏幕尺寸保留最近两条 OCR 结果；区域内容或位置变化后重新识别。
 
 原生 ID 定位在有已知页面时可按选择器复核候选、状态、可见边界与当前窗口。原生等待支持出现和消失，动作的 `expect.gone` 可与其他条件组合。重复的列表项用 `within` 限定祖先容器，可以附加 `contains_text` 识别卡片标题。定位示例见 [SKILL.md](SKILL.md)。
 
@@ -136,6 +170,8 @@ OCR 元素对文字和坐标提供证据。资源 ID、控件类型、无障碍�
 
 默认 `RapidOcr` 接受置信度至少 0.70 的文本行。自定义 OCR 实现 `OcrEngine.recognize(screen, region)` 并返回整屏坐标。视觉适配器实现 `VisionProvider.locate(request)`，从 `request.screen.png` 和 `request.task` 读取输入，返回 `VisionTarget(description, bounds, confidence)` 或 `None`。运行时接受置信度至少 0.80 且边界完全位于屏内的结果。通过 `connect_device(ocr=..., vision=...)` 注入实现。项目未配置外部模型服务。
 
+按容器找自绘文字时，识别区域限制在容器与可见视口的交集。局部 OCR 默认检测短边为 736 像素。可用 `phone-automation --serve --fast-region-ocr`，或在 Python 中从 `phone_automation.ocr` 导入 `RapidOcr` 并传 `connect_device(ocr=RapidOcr(fast_regions=True))`，把局部短边设为 384 像素。两种模式都以原屏像素返回边界，全屏 OCR 使用 736。切换前可用实际页面的小字、密集列表和同名按钮验证定位效果。
+
 ## 工程结构与测试
 
 ```text
@@ -144,6 +180,7 @@ phone-automation/
   README.md / pyproject.toml   安装与构建入口
   src/phone_automation/
     adb.py                     连接、设备信息、截图、按键与输入法
+    bound_input.py             为指定编辑器准备输入连接、提交及恢复输入法
     app_query.py               推送 DEX 并返回应用名与包名
     uiautomator.py             只读 UIAutomator2 客户端及 XML 解析
     ocr.py / vision.py         本地识别和可替换提供器接口
@@ -151,14 +188,15 @@ phone-automation/
     runtime.py / actions.py    执行、验证、公开 Python API
     contract.py / cli.py       请求 Schema 与 JSON/JSONL 接口
     errors.py                  结构化错误与跟踪上下文
-  assets/                      PackageManager 查询 DEX 与 Java 源码
-  scripts/                     应用查询入口与 DEX 重建脚本
+  assets/                      包查询 DEX、编辑器输入法 APK 及对应 Android 源码
+  scripts/                     应用查询入口及 DEX、APK 重建脚本
   tests/                       离线回归与实机验收脚本
     fixture/                   无网络权限的测试 APK、源码和重建脚本
   verification/                本次实机记录和前后截图
 ```
 
 ```powershell
+.\.venv\Scripts\python.exe -m pip install -e ".[test]"
 .\.venv\Scripts\python.exe -m pytest -q
 .\.venv\Scripts\python.exe tests/accept_device.py --serial USB_SERIAL
 ```

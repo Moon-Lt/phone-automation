@@ -1,0 +1,5 @@
+include README.en.md SKILL.md CHANGELOG.md
+recursive-include assets *.java *.xml *.dex *.apk
+recursive-include scripts *.py
+recursive-include tests *.py *.java *.xml fixture.apk
+recursive-include verification ACCEPTANCE.md real-device.json real-device-*.png

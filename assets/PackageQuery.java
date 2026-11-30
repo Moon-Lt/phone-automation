@@ -92,7 +92,7 @@ public final class PackageQuery {
                 matches.put(activity.packageName, entry);
             }
             CharSequence label = resolve.loadLabel(pm);
-            if (label != null && !label.toString().trim().isEmpty()) {
+            if (label != null && !stripLabel(label.toString()).isEmpty()) {
                 entry.names.add(label.toString());
             }
         }
@@ -121,7 +121,7 @@ public final class PackageQuery {
         List<JSONObject> rows = new ArrayList<>();
         for (ApplicationInfo app : applications) {
             CharSequence label = pm.getApplicationLabel(app);
-            String name = label == null || label.toString().trim().isEmpty() ? app.packageName : label.toString();
+            String name = label == null || stripLabel(label.toString()).isEmpty() ? app.packageName : label.toString();
             Launcher launcher = launchers.get(app.packageName);
             Set<String> names = launcher == null ? Collections.<String>emptySet() : launcher.names;
             if ("name".equals(mode) && !matchesName(wanted, name, names)) {
@@ -143,7 +143,23 @@ public final class PackageQuery {
     }
 
     private static String normalize(String value) {
-        return Normalizer.normalize(value.trim(), Normalizer.Form.NFC);
+        return Normalizer.normalize(stripLabel(value), Normalizer.Form.NFC);
+    }
+
+    // Match Python str.strip(), including nonbreaking spaces and NEXT LINE.
+    private static boolean isLabelSpace(int cp) {
+        return Character.isWhitespace(cp) || Character.isSpaceChar(cp) || cp == 0x85;
+    }
+
+    private static String stripLabel(String value) {
+        int first = 0, last = value.length();
+        while (first < last && isLabelSpace(value.codePointAt(first))) {
+            first += Character.charCount(value.codePointAt(first));
+        }
+        while (last > first && isLabelSpace(value.codePointBefore(last))) {
+            last -= Character.charCount(value.codePointBefore(last));
+        }
+        return value.substring(first, last);
     }
 
     private static boolean matchesName(String wanted, String label, Set<String> launcherNames) {

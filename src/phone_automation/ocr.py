@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from math import ceil, floor
+from threading import Lock
 from typing import Protocol
 
 from .errors import PhoneError
@@ -14,19 +15,25 @@ class OcrEngine(Protocol):
 
 
 class RapidOcr:
-    def __init__(self, min_confidence: float = 0.70):
+    def __init__(self, min_confidence: float = 0.70, *, fast_regions: bool = False):
         self.min_confidence = min_confidence
+        self.fast_regions = fast_regions
         self._model = None
+        self._lock = Lock()
 
     def recognize(self, screen: Screen, region: Bounds | None = None) -> list[Element]:
         try:
-            if self._model is None:
-                from rapidocr_onnxruntime import RapidOCR
-                self._model = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1)
             image = screen.image()
             if region is not None:
                 image = image.crop(region)
-            rows, _ = self._model(image)
+            with self._lock:
+                if self._model is None:
+                    from rapidocr_onnxruntime import RapidOCR
+                    self._model = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1)
+                if self.fast_regions:
+                    # One set of ONNX weights serves both crops and full-screen reads.
+                    self._model.text_det.limit_side_len = 384 if region is not None else 736
+                rows, _ = self._model(image)
         except Exception as exc:
             raise PhoneError("OCR_UNAVAILABLE", f"Local OCR failed: {type(exc).__name__}: {exc}") from exc
         dx, dy = region[:2] if region else (0, 0)

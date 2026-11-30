@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 from contextlib import contextmanager
+from dataclasses import dataclass
 from functools import cached_property
 from http.client import HTTPException
 from importlib.resources import as_file, files
@@ -15,12 +16,61 @@ import subprocess
 import time
 
 from .errors import PhoneError, log, trace_id
-from .models import Display, Element, Screen
+from .models import Display, Element, Page, Screen, Selector
 
 
 IME = "com.github.uiautomator/.AdbKeyboard"
 KEYS = {"BACK": 4, "HOME": 3, "RECENTS": 187, "ENTER": 66, "TAB": 61,
         "DELETE": 67, "ESCAPE": 111, "WAKEUP": 224}
+
+
+@dataclass(frozen=True)
+class EditorScope:
+    query: Selector
+    title: dict | None
+
+    @classmethod
+    def from_page(cls, page: Page, editor: Element, query: Selector):
+        if editor.source != "uiautomator2":
+            raise PhoneError("EDITOR_SCOPE_UNSUPPORTED", "A scoped text write requires a native editor.")
+        label = query.within.get("contains_text")
+        containers = page.scope_indexes(query.within).intersection(editor.ancestors)
+        if not label or any(page.elements[i].text == label for i in containers):
+            return cls(query, None)
+        # UiSelector.fromParent searches beneath the label's immediate parent.
+        # Both endpoints must belong to the requested container on the observed page.
+        for node in page.elements:
+            if (node.visible and node is not editor and node.text == label and node.ancestors
+                    and containers.intersection(node.ancestors) and node.ancestors[-1] in editor.ancestors):
+                title = {k: getattr(node, k) for k in ("resource_id", "class_name", "description", "package")
+                         if getattr(node, k)}
+                # A rebound editor containing the label must never serve as its own title.
+                if any(getattr(editor, k) != v for k, v in title.items()):
+                    return cls(query, {"text": label, **title})
+        raise PhoneError("EDITOR_SCOPE_UNSUPPORTED", "The device cannot address this editor through the container title.")
+
+    def parent_indexes(self, page, package):
+        containers = {i for i in page.scope_indexes(self.query.within) if page.elements[i].package == package}
+        if self.title is not None:
+            return {e.ancestors[-1] for e in page.elements if e.visible and e.ancestors
+                    and containers.intersection(e.ancestors)
+                    and all(getattr(e, k) == v for k, v in self.title.items())}
+        label = self.query.within.get("contains_text")
+        return {i for i in containers if not label or page.elements[i].text == label}
+
+    def native_selector(self, fields):
+        from uiautomator2 import Selector as NativeSelector
+
+        names = {"resource_id": "resourceId", "class_name": "className", "text": "text",
+                 "description": "description", "package": "packageName"}
+        container = {names[k]: v for k, v in self.query.within.items() if k in names}
+        label = self.query.within.get("contains_text")
+        if label and self.title is None:
+            container["text"] = label
+        root = NativeSelector(packageName=fields["packageName"], **container)
+        if self.title is not None:
+            return root.child(**{names[k]: v for k, v in self.title.items()}).sibling(**fields)
+        return root.child(**fields)
 
 
 def adb_failure(message: str) -> PhoneError:
@@ -274,6 +324,12 @@ class Device:
         error = reply.get("error")
         if isinstance(error, dict) and error.get("code") == -32601:
             raise PhoneError("UI_METHOD_UNSUPPORTED", f"UIAutomator2 does not support {method}.", dispatched=False)
+        if (isinstance(error, dict) and method in {"setText", "getText"} and params
+                and isinstance(params[0], dict) and params[0].get("childOrSibling")
+                and re.match(r"^(?:androidx\.test|android\.support\.test)\.uiautomator\.UiObjectNotFoundException\b",
+                             str(error.get("message", "")))):
+            # On the chained UiObject path this exception precedes ACTION_SET_TEXT.
+            raise PhoneError("PAGE_CHANGED", "The scoped editor disappeared on the device.", retryable=True, dispatched=False)
         if error or "result" not in reply:
             raise PhoneError("UI_RPC_ERROR", f"UIAutomator2 {method} did not confirm the request.")
         return reply["result"]
@@ -286,7 +342,7 @@ class Device:
                 raise PhoneError("SET_TEXT_UNSUPPORTED", str(exc), dispatched=False) from exc
             raise
 
-    def _editor_selector(self, editor: Element, match_text: str | None = None):
+    def _editor_selector(self, editor: Element, match_text: str | None = None, scope: EditorScope | None = None):
         from uiautomator2 import Selector as NativeSelector
 
         fields = {"packageName": editor.package, "className": editor.class_name, "enabled": True}
@@ -298,7 +354,7 @@ class Device:
             fields["focused"] = True
         if match_text is not None:
             fields["text"] = match_text
-        selector = NativeSelector(**fields)
+        selector = scope.native_selector(fields) if scope is not None else NativeSelector(**fields)
         try:
             count = self._text_rpc("count", [selector])
         except PhoneError as exc:
@@ -312,21 +368,22 @@ class Device:
             raise PhoneError("AMBIGUOUS_TARGET", "The live native selector matches multiple editors.", total=count, dispatched=False)
         return selector
 
-    def set_text(self, editor: Element, value: str, display: Display, *, match_text: str | None = None):
+    def set_text(self, editor: Element, value: str, display: Display, *, match_text: str | None = None,
+                 scope: EditorScope | None = None):
         """Address the native editor again at dispatch time, then issue one setText RPC."""
         active = self.display()
         if active != display or not editor.package or not active.shows_package(editor.package):
             raise PhoneError("PAGE_CHANGED", "The editor window changed before text input.", retryable=True)
-        selector = self._editor_selector(editor, match_text)
+        selector = self._editor_selector(editor, match_text, scope)
         accepted = self._text_rpc("setText", [selector, value])
         if accepted is False:
             raise PhoneError("SET_TEXT_UNSUPPORTED", "The editor declined native setText.", dispatched=False)
         if accepted is not True:
             raise PhoneError("UI_RPC_ERROR", "Missing native setText acknowledgement.")
 
-    def editor_text(self, editor: Element) -> str:
+    def editor_text(self, editor: Element, *, scope: EditorScope | None = None) -> str:
         """Read the native string without the hierarchy dumper's XML character substitutions."""
-        value = self._text_rpc("getText", [self._editor_selector(editor)])
+        value = self._text_rpc("getText", [self._editor_selector(editor, scope=scope)])
         if value is None and not editor.text:
             return ""
         if not isinstance(value, str):
@@ -351,6 +408,10 @@ class Device:
                 self._editor_selector(replace_editor)
                 action = "ADB_KEYBOARD_SET_TEXT"
             self._keyboard_broadcast(action, "--es", "text", encoded, operation="commit_text")
+
+    def bound_editor(self, editor: Element):
+        from .bound_input import bound_editor
+        return bound_editor(self, editor)
 
     def editor_action(self, action: str, editor: Element, expected: Display):
         codes = {"go": 2, "search": 3, "send": 4, "next": 5, "done": 6, "previous": 7}

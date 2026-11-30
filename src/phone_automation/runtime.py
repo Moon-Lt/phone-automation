@@ -9,11 +9,12 @@ from uuid import uuid4
 
 from filelock import FileLock, Timeout
 
+from .adb import EditorScope
 from .contract import MUTATIONS, validate
 from .errors import PhoneError, log, trace_id
 from .frames import frame_point
 from .models import Display, Element, Page, Selector, center
-from .perception import Match, Perception, inside, unique
+from .perception import Match, Perception, ScrollContainer, inside, unique
 
 
 @dataclass
@@ -123,12 +124,14 @@ class Runtime:
             r.target = {**target.element.public(), "route": target.route}
         expected = dict(p.get("expect", {}))
         editor = None
+        editor_state = None
+        editor_scope = None
         user = None
         closing_pids = set()
         if r.action == "tap":
             point = center(target.element.bounds) if target else (p["x"], p["y"])
             if "frame" in p:
-                point = frame_point(self.sense, p["frame"], point, before.display)
+                point = frame_point(self.sense, p["frame"], point, before.display, guard=p.get("frame_guard"))
             self._point(point, before)
             r.dispatch("tap", lambda: self.device.tap(*point), point=list(point))
         elif r.action in ("swipe", "scroll"):
@@ -143,7 +146,16 @@ class Runtime:
             r.dispatch("swipe", lambda: self.device.swipe(start, end, duration),
                        start=list(start), end=list(end), duration_ms=duration)
         elif r.action == "set_text":
-            editor = self._replace_text(r, before, target, p)
+            if p.get("selector", {}).get("within"):
+                editor_scope = EditorScope.from_page(before, target.element, Selector(**p["selector"]))
+            editor = self._replace_text(r, before, target, p, editor_scope)
+        elif r.action in {"input_text", "editor_action"} and target:
+            query = Selector(**p["selector"])
+            if target.element.source != "uiautomator2":
+                raise PhoneError("EDITOR_IDENTITY_UNAVAILABLE", "A targeted input session requires a native editor.")
+            if query.within:
+                editor_scope = EditorScope.from_page(before, target.element, query)
+            editor, editor_state = self._bound_action(r, before, target, query, p, editor_scope)
         elif r.action == "input_text":
             editor = self._focus(r, before, target, expected)
             if editor and not editor.password and needs_native_value(p["text"]):
@@ -178,7 +190,8 @@ class Runtime:
             r.dispatch("open_link", lambda: self.device.shell(*command, operation="open_link"), component=component)
         if expected:
             r.postcondition = {"requested": expected}
-        self._verify(r, p, before, expected, editor, user=user, closing_pids=closing_pids)
+        self._verify(r, p, before, expected, editor, user=user, closing_pids=closing_pids,
+                     editor_scope=editor_scope, editor_state=editor_state)
         if p.get("capture") or (target and target.screen) or r.status in {"unverified", "failed"}:
             self._capture(r, "after")
 
@@ -209,36 +222,42 @@ class Runtime:
             if original is not None and original != identity:
                 raise PhoneError("PAGE_CHANGED", "The scroll container changed.", retryable=True)
             original = identity
+            scroll_scope = ScrollContainer(container, scope)
             pos = next(i for i, node in enumerate(page.elements) if node is container)
             children = [e for e in page.scoped(query) if e is not container and e.visible and e.bounds
                         and (pos in e.ancestors or (not e.ancestors and inside(center(e.bounds), container.bounds)))]
             hit = unique([e for e in children if query.matches(e) and inside(center(e.bounds), container.bounds)])
             route = ["uiautomator2"]
-            if hit is None and (query.hint or (query.text and not any(e.text or e.description for e in children))):
-                # A custom canvas may not expose its contents in the accessibility tree.
+            if hit is None and self._needs_visual_scroll(query, container, children):
                 try:
-                    visual = self.sense.find(query, page, deadline=until, within_bounds=container.bounds)
+                    visual = self.sense.find(query, page, deadline=until, container=scroll_scope)
                 except PhoneError as exc:
-                    if exc.code not in {"ELEMENT_NOT_FOUND", "PAGE_LOADING", "PAGE_UNSTABLE", "VISION_REQUIRED"}:
+                    if exc.code not in {"ELEMENT_NOT_FOUND", "VISION_REQUIRED"}:
                         raise
+                    if not at_end and index < limit and time.monotonic() < until:
+                        fresh = self.sense.ui.read()
+                        if fresh.display != page.display or fresh.fingerprint != page.fingerprint:
+                            raise PhoneError("PAGE_CHANGED", "The page changed after visual lookup.", retryable=True)
+                        scroll_scope.index(fresh)
+                        page = fresh
                 else:
-                    if inside(center(visual.element.bounds), container.bounds):
-                        hit, route = visual.element, visual.route
+                    if visual.page.display != before.display:
+                        raise PhoneError("PAGE_CHANGED", "Window changed while locating the scroll target.", retryable=True)
+                    if visual.screen is not None and not p.get("expect"):
+                        visual = self.sense.guard(visual, query)
+                    hit, route = visual.element, visual.route
+                    r.after = visual.page.summary()
             if hit:
                 r.target = {**hit.public(), "route": route}
                 r.postcondition = {"requested": p.get("expect", {}), "scroll_target": r.target, "swipes": index}
                 if p.get("expect"):
-                    def still_visible(current):
+                    def still_visible(current, screen):
                         if current.display != before.display:
                             return False
-                        containers_now = [e for e in current.elements if e.visible and e.enabled is not False and
-                            (e.package, e.class_name, e.resource_id, e.bounds) == identity]
-                        if len(containers_now) != 1:
-                            return False
                         if hit.source != "uiautomator2":
-                            self.sense.guard(visual, query)
+                            self.sense.guard(visual, query, current_page=current, current_screen=screen)
                             return True
-                        pos_now = next(i for i, node in enumerate(current.elements) if node is containers_now[0])
+                        pos_now = scroll_scope.index(current)
                         found = unique([e for e in current.native_matches(query) if
                             (pos_now in e.ancestors or not e.ancestors) and inside(center(e.bounds), container.bounds)])
                         if found:
@@ -261,6 +280,20 @@ class Runtime:
             page = self.sense.ui.read()
         if p.get("capture") or not r.success:
             self._capture(r, "after")
+
+    @staticmethod
+    def _needs_visual_scroll(query, container, children):
+        if query.hint:
+            return True
+        if not query.text:
+            return False
+        if query.within or not any(e.text or e.description for e in children):
+            return True
+        # A canvas can share a viewport with native labels. Ordinary labelled rows stay native.
+        canvases = {"android.view.View", "android.view.SurfaceView", "android.view.TextureView", "android.webkit.WebView"}
+        return any(e.class_name in canvases or (e.class_name == "android.widget.ImageView" and not e.description)
+                   or (e.class_name and not e.class_name.startswith(("android.", "androidx.")))
+                   for e in [container, *children])
 
     def _scroll_step(self, r, container, direction, page, scope):
         if container.scrollable and container.resource_id:
@@ -296,7 +329,7 @@ class Runtime:
         r.dispatch("swipe", lambda: self.device.swipe(start, end, 350), start=list(start), end=list(end))
         return False
 
-    def _replace_text(self, r, page, target, p):
+    def _replace_text(self, r, page, target, p, scope):
         value = p["text"]
         match_text = None
         if target and target.element.source == "uiautomator2":
@@ -305,17 +338,23 @@ class Runtime:
                 raise PhoneError("NOT_EDITABLE", "The selected native control is not editable.")
             query = p["selector"]
             match_text = query.get("text")
-            if set(query) == {"hint"} and query["hint"] == editor.text:
+            if set(query) - {"within"} == {"hint"} and query["hint"] == editor.text:
                 match_text = editor.text
         else:
             editor = self._focus(r, page, target, {})
+        selector_options = {"match_text": match_text}
+        if scope is not None:
+            selector_options["scope"] = scope
         try:
-            r.dispatch("set_text", lambda: self.device.set_text(editor, value, page.display, match_text=match_text),
+            r.dispatch("set_text", lambda: self.device.set_text(editor, value, page.display, **selector_options),
                        method="uiautomator2.set_text", character_count=len(value))
             return editor
         except PhoneError as exc:
             if exc.code != "SET_TEXT_UNSUPPORTED" or exc.details.get("dispatched") is not False:
                 raise
+            if scope is not None:
+                raise PhoneError("EDITOR_SCOPE_UNSUPPORTED", "The input method cannot address the requested container.",
+                                 dispatched=False) from exc
         fresh = self.sense.ui.read()
         current = observed_editor(editor, fresh)
         if (fresh.display != page.display or current is None or current.enabled is False or editor.password
@@ -326,6 +365,42 @@ class Runtime:
         r.dispatch("set_text", lambda: self.device.input_text(value, expected_package=page.display.package, replace_editor=current),
                    method="adb_ime.set_text", character_count=len(value))
         return editor
+
+    def _bound_action(self, r, before, target, query, params, scope):
+        original = self._focus(r, before, target, {})
+        # Pin the real input connection first. Once its ticket is issued, re-check the
+        # full selector against the *focused* native node. Switching editors invalidates
+        # the ticket on Android even if both editors have the same package and view ID.
+        with self.device.bound_editor(original) as binding:
+            page = self.sense.ui.read()
+            current = unique(page.native_matches(query))
+            if (page.display != before.display or not page.display.shows_package(original.package) or not current
+                    or not current.editable or not current.focused or current.enabled is False
+                    or not same_editor(original, current) or current.description != original.description
+                    or (scope and not scope.parent_indexes(page, original.package).intersection(current.ancestors))):
+                raise PhoneError("PAGE_CHANGED", "The focused editor no longer matches the original selector.",
+                                 retryable=True, dispatched=False)
+            if r.action == "input_text":
+                value = params["text"]
+                if not current.password and needs_native_value(value):
+                    current = replace(current, text=self.device.editor_text(current, scope=scope))
+                r.dispatch("input_text", lambda: binding.commit(text=value), method="bound_ime.commit_text",
+                           character_count=len(value))
+            else:
+                action = params["action"]
+                r.dispatch("editor_action", lambda: binding.commit(action=action), method="bound_ime.editor_action",
+                           editor_action=action)
+            snapshot = None
+            editor_expectation = params.get("expect", {}).get("editor", {})
+            if r.action == "input_text" and editor_expectation:
+                read_state = getattr(binding, "editor_state", None)
+                if callable(read_state):
+                    candidate = read_state()
+                    if (isinstance(candidate, tuple) and len(candidate) == 3
+                            and isinstance(candidate[0], str)
+                            and all(type(value) is int and value >= 0 for value in candidate[1:])):
+                        snapshot = candidate
+            return current, snapshot
 
     def _focus(self, r, before: Page, target: Match | None, expected: dict) -> Element | None:
         if target and target.element.source == "uiautomator2" and target.element.editable is False:
@@ -349,7 +424,8 @@ class Runtime:
             time.sleep(self.sense.poll)
             page = self.sense.ui.read()
 
-    def _verify(self, r, p, before, expected, editor, *, user=None, required=None, closing_pids=None):
+    def _verify(self, r, p, before, expected, editor, *, user=None, required=None, closing_pids=None,
+                editor_scope=None, editor_state=None):
         until = time.monotonic() + p.get("timeout", 4.0)
         last_problem = None
         previous_match = None
@@ -365,7 +441,9 @@ class Runtime:
             page = self.sense.ui.read()
             text_ok = True
             if check_field:
-                text_ok, page = self._observe_text(r, editor, before, page, p["text"], exact=exact)
+                text_ok, page = self._observe_text(r, editor, before, page, p["text"], exact=exact,
+                                                   scope=editor_scope, editor_expectation=expected.get("editor"),
+                                                   editor_state=editor_state)
             r.after = page.summary()
             evidence = None
             if expected:
@@ -373,13 +451,15 @@ class Runtime:
                     context_ok = text_ok and self._context_matches(expected, page, before)
                     hit = None
                     if context_ok and missing:
-                        if page.native_matches(missing):
-                            if self.sense.ui.wait_native(missing, max(0, until-time.monotonic()), gone=True) is True:
-                                page = self.sense.ui.read()
-                                if check_field:
-                                    text_ok, page = self._observe_text(r, editor, before, page, p["text"], exact=exact)
-                                r.after = page.summary()
-                            context_ok = text_ok and not page.native_matches(missing) and self._context_matches(expected, page, before)
+                        if (page.native_matches(missing)
+                                and self.sense.ui.wait_native(missing, max(0, until-time.monotonic()), gone=True) is True):
+                            page = self.sense.ui.read()
+                            if check_field:
+                                text_ok, page = self._observe_text(r, editor, before, page, p["text"], exact=exact,
+                                                                   scope=editor_scope, editor_expectation=expected.get("editor"),
+                                                                   editor_state=editor_state)
+                            r.after = page.summary()
+                        context_ok = text_ok and page.confirms_absence(missing) and self._context_matches(expected, page, before)
                     if context_ok and query:
                         if not page.native_matches(query) and query.resource_id and not query.within:
                             remaining = max(0, until-time.monotonic())
@@ -388,16 +468,21 @@ class Runtime:
                                 page = self.sense.ui.read()
                         hit = self.sense.find(query, page, deadline=until)
                         if check_field:
-                            text_ok, page = self._observe_text(r, editor, before, hit.page, p["text"], exact=exact)
+                            text_ok, page = self._observe_text(r, editor, before, hit.page, p["text"], exact=exact,
+                                                               scope=editor_scope, editor_expectation=expected.get("editor"),
+                                                               editor_state=editor_state)
                         else:
                             page = hit.page
                         r.after = page.summary()
                         context_ok = text_ok and self._context_matches(expected, page, before)
                         if expected.get("package") and hit.element.package and hit.element.package != expected["package"]:
                             context_ok = False
-                        if missing and page.native_matches(missing):
+                        if missing and not page.confirms_absence(missing):
                             context_ok = False
-                    if context_ok and (required is None or required(page)):
+                    # Native waits and visual lookup can advance the page. All property
+                    # and count evidence must come from the final verification snapshot.
+                    native_ok = self._native_expectations(page, expected, r.postcondition)
+                    if context_ok and native_ok and (required is None or required(page, hit.screen if hit else None)):
                         evidence = "postcondition_observed"
                         if hit:
                             r.postcondition.update(element=hit.element.public(), route=hit.route)
@@ -411,7 +496,7 @@ class Runtime:
             elif check_field:
                 if text_ok:
                     evidence = "exact_text_in_target_editor" if exact else "text_observed_in_target_editor"
-            elif r.action != "close_app" and page.fingerprint != before.fingerprint:
+            elif r.action != "close_app" and page.changed_from(before):
                 # Two observations avoid reporting an animation frame as a settled navigation.
                 if previous_match == page.fingerprint:
                     r.status, r.success, r.evidence = "observed_change", None, "page_fingerprint_changed"
@@ -433,11 +518,20 @@ class Runtime:
                         closing_pids = None
                         r.dispatch("close_app", lambda: self.device.stop(package, user), package=package,
                                    user_id=user, reason="new_background_process", pids=sorted(current_pids))
-            if evidence:
+            scope_uncertain = (evidence and r.action == "editor_action" and editor_scope
+                               and editor_left_scope(editor, before, page, editor_scope))
+            if evidence and not scope_uncertain:
                 r.status, r.success, r.evidence = "verified", True, evidence
                 return
             remaining = until - time.monotonic()
             if remaining <= 0:
+                if scope_uncertain:
+                    r.status, r.success, r.evidence = "unverified", None, evidence
+                    r.postcondition["editor_scope_confirmed"] = False
+                    r.error = PhoneError("EDITOR_IDENTITY_UNCONFIRMED",
+                                         "The requested result appeared, but the editor at its previous position "
+                                         "could not be confirmed in the original scope.").as_dict()
+                    return
                 break
             time.sleep(min(self.sense.poll, remaining))
         if exact and r.text_verification and not r.text_verification["matched"]:
@@ -453,18 +547,24 @@ class Runtime:
             r.status, r.success = "unverified", None
             r.error = PhoneError("NO_CONFIRMATION", "The action was sent. No conclusive effect was observed.").as_dict()
 
-    def _observe_text(self, r, editor, before, page, value, *, exact):
+    def _observe_text(self, r, editor, before, page, value, *, exact, scope=None, editor_expectation=None,
+                      editor_state=None):
         r.text_verification = {"matched": False, "source": None}
         if (not editor or editor.password or before.display.activity != page.display.activity
                 or not page.display.shows_package(editor.package)):
             return False, page
-        current = observed_editor(editor, page)
+        current = observed_editor(editor, page, scope)
         if not current or current.password:
             return False, page
         source, text = "ui_hierarchy", current.text
-        if needs_native_value(value):
+        selection = None
+        if editor_state is not None:
+            text, selection_start, selection_end = editor_state
+            selection = (selection_start, selection_end)
+            source = "bound_input_connection"
+        elif needs_native_value(value):
             try:
-                text = self.device.editor_text(current)
+                text = self.device.editor_text(current, scope=scope) if scope else self.device.editor_text(current)
             except PhoneError as exc:
                 if exc.code in {"PAGE_CHANGED", "AMBIGUOUS_TARGET", "SET_TEXT_UNSUPPORTED"}:
                     return False, page
@@ -473,8 +573,23 @@ class Runtime:
             if text != current.text:
                 # The final page and any extra element expectation should see the actual value.
                 page = replace(page, elements=[replace(e, text=text) if e is current else e for e in page.elements])
-        matched = text == value if exact else inserted(editor.text, text, value)
+        expected_text = editor_expectation.get("text") if editor_expectation else None
+        matched = (text == expected_text if expected_text is not None
+                   else text == value if exact else inserted(editor.text, text, value))
+        expected_start = editor_expectation.get("selection_start") if editor_expectation else None
+        expected_end = editor_expectation.get("selection_end") if editor_expectation else None
+        if expected_start is not None and expected_end is not None:
+            if selection is None:
+                matched = False
+            else:
+                matched = matched and selection == (expected_start, expected_end)
         r.text_verification = {"matched": matched, "source": source, "observed_length": len(text)}
+        if expected_text is not None:
+            r.text_verification["expected_length"] = len(expected_text)
+        if selection is not None:
+            r.text_verification["observed_selection"] = list(selection)
+        if expected_start is not None and expected_end is not None:
+            r.text_verification["expected_selection"] = [expected_start, expected_end]
         return matched, page
 
     @staticmethod
@@ -485,9 +600,49 @@ class Runtime:
         activity = expected.get("activity")
         if activity and page.display.activity != (page.display.package + activity if activity.startswith(".") else activity):
             return False
-        if expected.get("changed") and page.fingerprint == before.fingerprint:
+        if expected.get("changed") and not page.changed_from(before):
             return False
         return True
+
+    @staticmethod
+    def _visible_matches(page, selector):
+        if not page.has_foreground_tree:
+            return None
+        package = page.display.focused_package
+        visible = [(i, e) for i, e in enumerate(page.elements)
+                   if e.visible and e.bounds and e.package == package]
+        if selector.within:
+            scopes = page.scope_indexes(selector.within)
+            label = selector.within.get("contains_text")
+            if label:
+                scopes &= {i for index, node in visible if node.text == label and not node.password
+                           for i in (*node.ancestors, index)}
+            containers = [i for i, _ in visible if i in scopes]
+            if len(containers) != 1:
+                return None
+            visible = [(i, e) for i, e in visible if containers[0] in e.ancestors]
+        return [e for _, e in visible if selector.matches(e)]
+
+    @staticmethod
+    def _native_expectations(page, expected, postcondition):
+        matched = True
+        if attribute := expected.get("attributes"):
+            nodes = Runtime._visible_matches(page, Selector(**attribute["selector"]))
+            if nodes is None or len(nodes) != 1:
+                matched = False
+                postcondition["attributes"] = {"matches": None if nodes is None else len(nodes)}
+            else:
+                requested = attribute["values"]
+                actual = {key: getattr(nodes[0], key) for key in requested}
+                postcondition["attributes"] = actual
+                matched = actual == requested
+        if count := expected.get("count"):
+            nodes = Runtime._visible_matches(page, Selector(**count["selector"]))
+            actual_count = None if nodes is None else len(nodes)
+            postcondition["count"] = {"selector": count["selector"], "observed": actual_count,
+                                      "expected": count["equals"], "domain": "visible_focused_package"}
+            matched = matched and actual_count == count["equals"]
+        return matched
 
 
 def same_editor(original: Element, candidate: Element) -> bool:
@@ -499,11 +654,21 @@ def same_editor(original: Element, candidate: Element) -> bool:
                 (not original.class_name or original.class_name == candidate.class_name))
 
 
-def observed_editor(original: Element, page: Page) -> Element | None:
-    matches = [e for e in page.elements if e.visible and e.editable and same_editor(original, e)]
-    if len(matches) > 1 and original.description:
+def editor_left_scope(original, before, page, scope):
+    if not original.resource_id or page.display != before.display:
+        return False
+    matches = [e for e in page.elements if e.visible and e.editable and e.bounds == original.bounds
+               and same_editor(original, e)]
+    return len(matches) == 1 and observed_editor(original, page, scope) is None
+
+
+def observed_editor(original: Element, page: Page, scope: EditorScope | None = None) -> Element | None:
+    parents = scope.parent_indexes(page, original.package) if scope else None
+    matches = [e for e in page.elements if e.visible and e.editable and same_editor(original, e)
+               and (parents is None or parents.intersection(e.ancestors))]
+    if original.description and (scope or len(matches) > 1):
         matches = [e for e in matches if e.description == original.description]
-    if len(matches) > 1:
+    if len(matches) > 1 and not scope:
         matches = [e for e in matches if e.bounds == original.bounds]
     return matches[0] if len(matches) == 1 else None
 

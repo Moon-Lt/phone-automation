@@ -27,18 +27,52 @@ SELECTOR = obj({**IDENTITY, "hint": TEXT, "within": SCOPE}, minProperties=1,
 NATIVE = obj({**IDENTITY, "within": SCOPE}, anyOf=[{"required": [key]} for key in IDENTITY])
 POINT = {"type": "array", "items": {"type": "integer", "minimum": 0}, "minItems": 2, "maxItems": 2}
 TIMEOUT = {"type": "number", "minimum": 0.1, "maximum": 120}
+ATTRIBUTE_VALUES = obj({
+    "checked": {"type": "boolean"},
+    "selected": {"type": "boolean"},
+    "enabled": {"type": "boolean"},
+    "focused": {"type": "boolean"},
+}, minProperties=1)
+ATTRIBUTES = obj({"selector": NATIVE, "values": ATTRIBUTE_VALUES}, ["selector", "values"],
+                 description="Match every requested property on one visible native control in the focused package.")
+COUNT = obj({"selector": NATIVE, "equals": {"type": "integer", "minimum": 0}},
+            ["selector", "equals"],
+            description="Count visible native matches in the focused package, optionally inside one identifiable container.")
+EDITOR_EXPECT = obj(
+    {
+        "text": {"type": "string"},
+        "selection_start": {"type": "integer", "minimum": 0},
+        "selection_end": {"type": "integer", "minimum": 0},
+    },
+    minProperties=1,
+    dependentRequired={"selection_start": ["selection_end"], "selection_end": ["selection_start"]},
+    description="Check the complete editor value and/or the UTF-16 selection range returned by the bound input connection.",
+)
 EXPECT = obj({"element": SELECTOR, "gone": NATIVE, "package": PACKAGE, "activity": ACTIVITY,
-              "changed": {"const": True}}, minProperties=1)
+              "changed": {"const": True}, "attributes": ATTRIBUTES, "count": COUNT,
+              "editor": EDITOR_EXPECT}, minProperties=1)
 FEEDBACK = {"expect": EXPECT, "timeout": TIMEOUT, "capture": {"type": "boolean"}}
+UI_HIERARCHY = obj({"redact_passwords": {"type": "boolean", "default": False}})
+PAGE_STATE = obj({
+    "window": {"enum": ["all", "active"], "default": "all",
+               "description": "Read all accessible windows or only the active Android window."},
+    "format": {"enum": ["full", "shared"], "default": "full",
+               "description": "Shared format moves identical element fields into element_defaults. Merge those defaults with each element to expand it."},
+})
 DURATION = {"type": "integer", "minimum": 1, "maximum": 10000}
 DIRECTION = {"enum": ["up", "down", "left", "right"]}
-PREVIEW = obj({"preview": {"type": "boolean", "default": True}, "scale": {"type": "number", "minimum": 0.1, "maximum": 1},
+PREVIEW = obj({"preview": {"type": "boolean", "default": True},
+               "strict_page": {"type": "boolean", "default": False, "description": "Bind this frame to the foreground application's active-window hierarchy. A later frame tap requires the same fingerprint."},
+               "scale": {"type": "number", "minimum": 0.1, "maximum": 1},
                "quality": {"type": "integer", "minimum": 1, "maximum": 100}},
               allOf=[{"if": {"anyOf": [{"required": ["scale"]}, {"required": ["quality"]}]},
                       "then": {"properties": {"preview": {"const": True}}}}])
 MUTATIONS = {
     "tap": obj({"selector": SELECTOR, "x": POINT["items"], "y": POINT["items"],
-                "frame": {"type": "string", "pattern": "^[a-f0-9]{64}$"}, **FEEDBACK},
+                "frame": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                "frame_guard": obj({**IDENTITY, "within": SCOPE}, minProperties=1,
+                                   description="At dispatch the frame point must lie in the unique matching native element and any specified ancestor. A within-only guard checks the container itself."),
+                **FEEDBACK}, dependentRequired={"frame_guard": ["frame"]},
                oneOf=[{"required": ["selector"], "not": {"anyOf": [{"required": ["x"]}, {"required": ["y"]}, {"required": ["frame"]}]}},
                       {"required": ["x", "y"], "not": {"required": ["selector"]}}]),
     "swipe": obj({"start": POINT, "end": POINT, "duration_ms": DURATION, **FEEDBACK}, ["start", "end"]),
@@ -64,7 +98,7 @@ MUTATIONS = {
 PARAMS = {
     "list_devices": obj({}), "connect_device": obj({"address": TEXT}), "get_device_info": obj({}),
     "get_current_app": obj({}), "query_apps": APP_QUERY, "get_screen": PREVIEW, "read_ocr": obj({}),
-    "get_ui_hierarchy": obj({}), "get_page_state": obj({}),
+    "get_ui_hierarchy": UI_HIERARCHY, "get_page_state": PAGE_STATE,
     "find_element": obj({"selector": SELECTOR}, ["selector"]),
     "wait_for_element": obj({"selector": SELECTOR, "timeout": TIMEOUT}, ["selector"]),
     "wait_until_gone": obj({"selector": NATIVE, "timeout": TIMEOUT}, ["selector"]),

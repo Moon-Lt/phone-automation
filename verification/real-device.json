@@ -14,7 +14,7 @@
       "status": "passed",
       "evidence": {
         "transport": "ADB",
-        "serial": "d62255",
+        "serial": "REDACTED",
         "adb": "Version 37.0.1-15733141"
       }
     },
@@ -23,7 +23,7 @@
       "name": "Read device information",
       "status": "passed",
       "evidence": {
-        "serial": "d62255",
+        "serial": "REDACTED",
         "model": "M2012K11AC",
         "manufacturer": "Xiaomi",
         "android_version": "12",

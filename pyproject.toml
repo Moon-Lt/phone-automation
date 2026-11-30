@@ -25,13 +25,14 @@ phone-automation = "phone_automation.cli:main"
 
 [tool.setuptools]
 packages = ["phone_automation", "phone_automation.assets"]
+include-package-data = false
 
 [tool.setuptools.package-dir]
 "" = "src"
 "phone_automation.assets" = "assets"
 
 [tool.setuptools.package-data]
-"phone_automation.assets" = ["package-query.dex"]
+"phone_automation.assets" = ["package-query.dex", "bound-input.apk"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
