@@ -5,6 +5,8 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
@@ -41,6 +43,15 @@ public class Main extends Activity {
         query.setMaxLines(3);
         root.addView(query);
         query.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
+        if (getIntent().getBooleanExtra("format_number", false)) {
+            query.addTextChangedListener(new TextWatcher() {
+                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+                @Override public void afterTextChanged(Editable s) {
+                    if ("1234".contentEquals(s)) s.insert(2, "-");
+                }
+            });
+        }
         query.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override public boolean onEditorAction(TextView field, int action, android.view.KeyEvent event) {
                 status.setText("Editor action " + action);
@@ -84,6 +95,23 @@ public class Main extends Activity {
         board.setClickable(true);
         board.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         root.addView(board, new LinearLayout.LayoutParams(-1, dp(84)));
+
+        LinearLayout toggleRow = new LinearLayout(this);
+        CheckBox toggle = new CheckBox(this);
+        toggle.setId(R.id.toggle);
+        toggle.setText("Enable option");
+        TextView toggleCount = new TextView(this);
+        toggleCount.setId(R.id.toggle_count);
+        toggleCount.setText("Changes: 0");
+        toggle.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            private int changes;
+            @Override public void onCheckedChanged(CompoundButton button, boolean checked) {
+                toggleCount.setText("Changes: " + (++changes));
+            }
+        });
+        toggleRow.addView(toggle);
+        toggleRow.addView(toggleCount);
+        root.addView(toggleRow);
 
         ScrollView scroll = new ScrollView(this);
         scroll.setId(R.id.rows);

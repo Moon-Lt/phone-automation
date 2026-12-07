@@ -69,6 +69,12 @@ description: 通过 ADB 观察和操作已连接的 Android 手机。用于查�
 
 ## 任务级执行方法
 
+对原生复选框或开关，使用 `set_checked` 表达目标状态，例如 `{"action":"set_checked","params":{"selector":{"resource_id":"com.example:id/notifications"},"checked":true}}`。选取切换前后均有效的资源 ID；重复项加 `within`。如果已经满足，`status:"verified"` 和 `executed:false` 表示零次点击。读取不到唯一且可核实的开关时，重新观察页面后再决定下一步。
+
+需要点击 OCR 读到的文字时，用同一次 `read_ocr` 返回的 `frame` 及目标 `bounds` 中心的原图坐标调用 `tap`，同时传入期望的页面结果。在窗口或触点附近像素变化而返回 `PAGE_CHANGED` 后，重新观察并确认目标。
+
+需要录制实际操作时，先进入要演示的页面，再在同一 `--serve` 进程内发送 `{"action":"start_recording","params":{"max_seconds":60}}`。保存响应中的 `result.recording_id`，照常操作并验证结果。用 `stop_recording` 和同一 ID 结束录制，读取返回的本机 `path`。指定 `--artifacts` 将视频放进当前任务目录。录屏依赖手机上的 `screenrecord` 和电脑 PATH 中的 `ffprobe`，输出为无声 MP4。
+
 对需要改变设备状态的任务，先建立一份基线记录，再执行一次动作。
 
 1. 明确业务对象、允许的幂等情况、预期终态和禁止的副作用。记录当前 Android 用户、前台 Activity、目标范围、关键文本、checked 值、计数或选区。

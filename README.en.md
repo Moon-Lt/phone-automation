@@ -25,14 +25,17 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 '{"action":"list_devices"}' | .\.venv\Scripts\python.exe -m phone_automation
 ```
 
-Send `{"action":"get_page_state","params":{"window":"active","format":"shared"}}` to inspect the active window. Include the top-level `serial` field when choosing among multiple devices. A downloaded wheel can be installed with `python -m pip install ./phone_automation-0.1.0-py3-none-any.whl`.
+Send `{"action":"get_page_state","params":{"window":"active","format":"shared"}}` to inspect the active window. Include the top-level `serial` field when choosing among multiple devices. A downloaded wheel can be installed with `python -m pip install ./phone_automation-0.2.0-py3-none-any.whl`.
 
 ## Agent integration
 
 - `phone-automation --schema` prints the request schema. `phone-automation --serve` reads and writes one JSON object per line and keeps the device session open.
 - Use `within` to identify the card containing a repeated label. Screenshot-based taps can carry a `frame` and an optional native `frame_guard`.
 - Provide an `expect` condition to confirm an action, such as a control becoming visible or a field containing the requested text. An action whose dispatch was acknowledged can still have an unconfirmed result.
-- Use `--artifacts <path>` to choose where screenshots and frame metadata are saved.
+- Use `--artifacts <path>` to choose where screenshots, frame metadata and recordings are saved.
+- Use the `frame` returned by `read_ocr` with a tap at the centre of the chosen OCR bounds. Coordinates refer to the original PNG.
+- Use `set_checked` with a native selector and a boolean `checked` value. A matching state returns `verified` with `executed: false`. A change requires one tap and a successful readback.
+- In a persistent JSONL session or on one Python `Phone` instance, call `start_recording(max_seconds=60)`, perform the actions, and pass its `recording_id` to `stop_recording`. The result includes the silent MP4 path, duration, dimensions and file size. Recording requires Android's `screenrecord` and `ffprobe` on the host PATH.
 
 The same runtime is available from Python.
 

@@ -30,7 +30,7 @@ $OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 '{"action":"list_devices"}' | .\.venv\Scripts\python.exe -m phone_automation
 ```
 
-Linux 和 macOS 使用 `.venv/bin/python`。开发和测试使用 `python -m pip install -e ".[test]"`。拿到 Release 的 wheel 后，也可用 `python -m pip install ./phone_automation-0.1.0-py3-none-any.whl` 安装。普通原生控件定位无需加载 OCR 模型，RapidOCR 的中文、英文识别模型随依赖包安装。UIAutomator2 首次读取会通过 ADB 部署其服务。整段填写首选 `set_text`。追加文字或触发编辑器动作时，显式选择器使用随包提供的专用输入法。面向当前焦点的 Unicode 输入可使用 UIAutomator2 的输入法。
+Linux 和 macOS 使用 `.venv/bin/python`。开发和测试使用 `python -m pip install -e ".[test]"`。拿到 Release 的 wheel 后，也可用 `python -m pip install ./phone_automation-0.2.0-py3-none-any.whl` 安装。普通原生控件定位无需加载 OCR 模型，RapidOCR 的中文、英文识别模型随依赖包安装。UIAutomator2 首次读取会通过 ADB 部署其服务。整段填写首选 `set_text`。追加文字或触发编辑器动作时，显式选择器使用随包提供的专用输入法。面向当前焦点的 Unicode 输入可使用 UIAutomator2 的输入法。
 
 确认设备已连接后，用 `{"action":"get_page_state","params":{"window":"active","format":"shared"}}` 读取活动窗口，或直接用 `python -m phone_automation --schema` 查看接口。
 
@@ -50,6 +50,34 @@ Android 11 及以上的无线调试使用手机设置页显示的配对端口和
 
 ## JSON 工具接口
 
+### 录制一段可回读的操作
+
+手机需要提供 Android `screenrecord`，电脑需要能从 PATH 调用 FFmpeg 的 `ffprobe`。在同一个 Python 会话或 JSONL `--serve` 会话内启动录制、操作并停止。下面的例子适用于测试 App 已显示 `Ready` 和画布文字 `ORBIT` 的页面。
+
+```python
+from phone_automation import connect_device
+
+with connect_device(artifacts="artifacts") as phone:
+    recording = phone.start_recording(max_seconds=60)
+    try:
+        observation = phone.read_ocr()
+        (word,) = [row for row in observation["elements"] if row["text"] == "ORBIT"]
+        left, top, right, bottom = word["bounds"]
+        result = phone.tap(
+            x=(left + right) // 2, y=(top + bottom) // 2,
+            frame=observation["frame"],
+            expect={"element": {"text": "Canvas pressed"}},
+        )
+        print(result["status"], result["trace_id"])
+    finally:
+        video = phone.stop_recording(recording_id=recording["recording_id"])
+        print(video["path"], video["duration_seconds"])
+```
+
+视频录下设备实际显示的画面。停止时会完整解码视频流，回执中的 `frame_count` 是解码帧数，`path` 指向本机 MP4。同一会话内重复停止同一 ID 可再次取得回执。到达设定时限后也要调用停止接口取回文件；重新绑定设备前先停止并保存。
+
+### 操作列表
+
 `phone-automation --schema` 输出 Draft 2020-12 JSON Schema，含每种操作的参数、必填项、枚举和边界。`phone-automation` 读取一份 JSON，`phone-automation --serve` 按行处理多份 JSON 并复用设备连接和 OCR 实例。`request_id` 可用于匹配请求和响应。标准错误输出日志，`--verbose` 增加 ADB 操作名称与耗时。
 
 | 操作 | `params` 中的主要字段 | 返回值或验证行为 |
@@ -62,7 +90,9 @@ Android 11 及以上的无线调试使用手机设置页显示的配对端口和
 | `get_page_state` | 可选 `window`（`all`、`active`）与 `format`（`full`、`shared`） | 窗口摘要，默认 `all` 和 `full` |
 | `find_element`、`wait_for_element` | `selector`，等待时可传 `timeout` | 唯一可见元素、边界、属性和定位路径 |
 | `wait_until_gone` | 原生 `selector`，可选 `timeout` | 手机端等目标消失，返回 `gone:true` |
-| `read_ocr` | 无 | 主动读取整屏 OCR 行、置信度、坐标和截图 |
+| `read_ocr` | 无 | 返回整屏 OCR 行、置信度、坐标、截图和同一张原图的 `frame`，可交给 `tap` 核验点击 |
+| `set_checked` | 原生 `selector`、布尔值 `checked`，可选 `expect` | 核对唯一控件的状态。已满足时返回 `verified`、`executed:false`；需要切换时点击一次并回读 |
+| `start_recording`、`stop_recording` | 启动可传 `max_seconds`（默认 60，1–180）；停止传启动返回的 `recording_id` | 在同一设备会话中录制无声 MP4，停止后返回本机文件路径、时长、画面尺寸和字节数 |
 | `tap` | `selector` 或一对 `x`、`y`，坐标可带 `frame` 和 `frame_guard` | 绑定截图时校验设备、窗口和局部像素，自动换算坐标；`frame_guard` 可同时校验原生控件、祖先范围与触点位置 |
 | `set_text` | `text`，可选 `selector` | 填写或替换整个目标字段并逐字核验。传空字符串可清空 |
 | `input_text` | `text`，可选 `selector` | 在目标字段的光标处插入，或替换当前选区 |
@@ -73,7 +103,7 @@ Android 11 及以上的无线调试使用手机设置页显示的配对端口和
 | `press_key` | `key` | 支持 `BACK`、`HOME`、`RECENTS`、`ENTER`、`TAB`、`DELETE`、`ESCAPE`、`WAKEUP` |
 | `launch_app`、`close_app` | `package`，启动可传 `activity` | 核验前台包或 Activity，关闭时检查当前 Android 用户的 stopped 状态 |
 
-所有改变设备状态的操作都可传 `expect`、`timeout` 和 `capture`。`timeout` 单位为秒，动作默认验证 4 秒，`wait_for_element` 默认等待 10 秒。轮询期限与单次 ADB、UI RPC 和 OCR 推理耗时分别计时。ADB 默认每条命令最多等待 10 秒，安装输入法最多等待 60 秒。`get_page_state` 返回最多 50 个有标签或可交互的可见控件，`omitted` 给出其余数量。完整树可由 `get_ui_hierarchy` 获取。
+点击、输入、滚动和开关等界面动作均可传 `expect`、`timeout` 和 `capture`。`timeout` 单位为秒，动作默认验证 4 秒，`wait_for_element` 默认等待 10 秒。轮询期限与单次 ADB、UI RPC 和 OCR 推理耗时分别计时。ADB 默认每条命令最多等待 10 秒，安装输入法最多等待 60 秒。`get_page_state` 返回最多 50 个有标签或可交互的可见控件，`omitted` 给出其余数量。完整树可由 `get_ui_hierarchy` 获取。
 
 普通页面可使用 `phone.get_page_state(window="active", format="shared")`。活动窗口由 Android 确定，弹窗或输入法取得活动窗口时，返回的控件可能属于它们。旧版服务不支持该查询时返回 `ACTIVE_WINDOW_UNSUPPORTED`。需要同时观察多个窗口时传 `window="all"`。`shared` 把本页相同的控件属性提取到 `element_defaults`，保留元素顺序、空值和布尔值。读取单个元素可用 `{**page.get("element_defaults", {}), **element}`。JSON 与 JSONL 请求回包采用紧凑分隔符。
 
@@ -141,7 +171,7 @@ print(result)
 | `USER_UNAVAILABLE`、`LINK_UNRESOLVED` | 检查当前 Android 用户和目标链接的应用处理器 |
 | `VISION_REQUIRED`、`OCR_UNAVAILABLE`、`VISION_INVALID` | 检查视觉请求或识别器详情。视觉提供器的返回值须符合 `VisionTarget` 接口 |
 
-`expect.attributes` 的形式是 `{"selector": {...}, "values": {"checked": true}}`。`expect.count` 的形式是 `{"selector": {...}, "equals": 3}`，它只计算当前可见树中的原生匹配。`expect.editor` 可以传 `{"text": "完整预期文本"}`，也可以同时传成对的 `selection_start` 和 `selection_end`。选区位置按 Android `InputConnection` 的 UTF-16 code unit 计数，带 `selector` 的 `input_text` 使用临时输入连接读取完整字段和选区。它适合检查追加或替换后的完整值与光标位置。`text_verification.matched` 只表示字段回读符合当前验证规则，任务结果仍以最终 `status` 和后置条件为准。
+`expect.attributes` 的形式是 `{"selector": {...}, "values": {"checked": true}}`。`expect.count` 的形式是 `{"selector": {...}, "equals": 3}`，它只计算当前可见树中的原生匹配。`expect.editor` 可以传 `{"text": "完整预期文本"}`，也可以同时传成对的 `selection_start` 和 `selection_end`。选区位置按 Android `InputConnection` 的 UTF-16 code unit 计数，带 `selector` 的 `input_text` 使用临时输入连接读取完整字段和选区。应用自动格式化文本后，核验使用最新观察到的字段值；只有文本与输入连接采样一致时，才采用该次采样的选区位置。`text_verification.matched` 只表示字段回读符合当前验证规则，任务结果仍以最终 `status` 和后置条件为准。
 
 ## 感知与执行
 

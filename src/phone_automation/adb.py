@@ -25,29 +25,31 @@ KEYS = {"BACK": 4, "HOME": 3, "RECENTS": 187, "ENTER": 66, "TAB": 61,
 
 
 @dataclass(frozen=True)
-class EditorScope:
+class NativeScope:
     query: Selector
     title: dict | None
 
     @classmethod
-    def from_page(cls, page: Page, editor: Element, query: Selector):
-        if editor.source != "uiautomator2":
-            raise PhoneError("EDITOR_SCOPE_UNSUPPORTED", "A scoped text write requires a native editor.")
+    def from_page(cls, page: Page, control: Element, query: Selector, *, error="EDITOR_SCOPE_UNSUPPORTED"):
+        if control.source != "uiautomator2":
+            raise PhoneError(error, "A scoped write requires a native control.")
         label = query.within.get("contains_text")
-        containers = page.scope_indexes(query.within).intersection(editor.ancestors)
+        containers = {i for i in page.scope_indexes(query.within).intersection(control.ancestors)
+                      if page.elements[i].package == control.package}
         if not label or any(page.elements[i].text == label for i in containers):
             return cls(query, None)
         # UiSelector.fromParent searches beneath the label's immediate parent.
         # Both endpoints must belong to the requested container on the observed page.
         for node in page.elements:
-            if (node.visible and node is not editor and node.text == label and node.ancestors
-                    and containers.intersection(node.ancestors) and node.ancestors[-1] in editor.ancestors):
+            if (node.visible and node is not control and node.package == control.package
+                    and not node.password and node.text == label and node.ancestors
+                    and containers.intersection(node.ancestors) and node.ancestors[-1] in control.ancestors):
                 title = {k: getattr(node, k) for k in ("resource_id", "class_name", "description", "package")
                          if getattr(node, k)}
                 # A rebound editor containing the label must never serve as its own title.
-                if any(getattr(editor, k) != v for k, v in title.items()):
+                if any(getattr(control, k) != v for k, v in title.items()):
                     return cls(query, {"text": label, **title})
-        raise PhoneError("EDITOR_SCOPE_UNSUPPORTED", "The device cannot address this editor through the container title.")
+        raise PhoneError(error, "The device cannot address this control through the container title.")
 
     def parent_indexes(self, page, package):
         containers = {i for i in page.scope_indexes(self.query.within) if page.elements[i].package == package}
@@ -71,6 +73,9 @@ class EditorScope:
         if self.title is not None:
             return root.child(**{names[k]: v for k, v in self.title.items()}).sibling(**fields)
         return root.child(**fields)
+
+
+EditorScope = NativeScope
 
 
 def adb_failure(message: str) -> PhoneError:
@@ -333,6 +338,41 @@ class Device:
         if error or "result" not in reply:
             raise PhoneError("UI_RPC_ERROR", f"UIAutomator2 {method} did not confirm the request.")
         return reply["result"]
+
+    def click_if_checked(self, control: Element, query: Selector, page: Page):
+        """Dispatch a single click whose live selector includes the observed toggle state."""
+        from uiautomator2 import Selector as NativeSelector
+
+        # Checkability was read from the native hierarchy. Some Android servers turn
+        # checked into a second By.checkable clause if both keys are in one selector.
+        fields = {"packageName": control.package, "className": control.class_name, "enabled": True,
+                  "clickable": True, "checked": control.checked}
+        if control.resource_id:
+            fields["resourceId"] = control.resource_id
+        if query.text:
+            fields["text"] = query.text
+        if query.description:
+            fields["description"] = query.description
+        try:
+            if query.within:
+                scope = NativeScope.from_page(page, control, query, error="CHECKED_SCOPE_UNSUPPORTED")
+                selector = scope.native_selector(fields)
+            else:
+                selector = NativeSelector(**fields)
+            if self.display() != page.display:
+                raise PhoneError("PAGE_CHANGED", "Foreground window changed before the toggle click.", retryable=True)
+            count = self.rpc_once("count", [selector])
+            if type(count) is not int or count < 0:
+                raise PhoneError("UI_RPC_ERROR", "Invalid conditional toggle count.")
+            if count == 0:
+                raise PhoneError("PAGE_CHANGED", "The toggle or its state changed before the click.", retryable=True)
+            if count > 1:
+                raise PhoneError("AMBIGUOUS_TARGET", "The conditional toggle selector is no longer unique.", total=count)
+        except PhoneError as exc:
+            exc.details["dispatched"] = False
+            raise
+        if self.rpc_once("click", [selector]) is not True:
+            raise PhoneError("UI_RPC_ERROR", "The native toggle click was not acknowledged.")
 
     def _text_rpc(self, method: str, params: list):
         try:

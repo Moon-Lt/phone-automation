@@ -39,7 +39,9 @@ def parse_hierarchy(xml: str, size: tuple[int, int]) -> list[Element]:
         coords = re.fullmatch(r"\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]", a.get("bounds", ""))
         bounds = clip(tuple(map(int, coords.groups())), size) if coords else None
         flags = {k: a[k] == "true" if k in a else None
-                 for k in ("clickable", "enabled", "focused", "checked", "selected", "scrollable")}
+                 for k in ("clickable", "enabled", "focused", "selected", "scrollable")}
+        for k in ("checkable", "checked"):
+            flags[k] = {"true": True, "false": False}.get(a.get(k))
         cls = a.get("class", "")
         editable = a.get("editable") == "true" if "editable" in a else cls.endswith("EditText")
         visible = a.get("visible-to-user", a.get("displayed", "true")) != "false" and (bounds is not None or coords is None)

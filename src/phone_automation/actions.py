@@ -7,12 +7,13 @@ import time
 
 from .adb import Adb
 from .app_query import PackageQuerySession, query_apps
-from .contract import NATIVE, PAGE_STATE, PREVIEW, TIMEOUT, UI_HIERARCHY, validate
+from .contract import NATIVE, PAGE_STATE, PREVIEW, START_RECORDING, STOP_RECORDING, TIMEOUT, UI_HIERARCHY, validate
 from .errors import PhoneError
 from .frames import active_frame_page, preview_bytes, record_frame
 from .models import Selector, share_element_fields
 from .ocr import OcrEngine, RapidOcr
 from .perception import Match, Perception
+from .recording import Recorder
 from .runtime import Runtime
 from .uiautomator import UIAutomator, redact_password_text
 from .vision import VisionProvider
@@ -54,6 +55,7 @@ class Phone:
         self.perception = perception
         self.device = perception.device
         self.runtime = Runtime(perception)
+        self._recorder = Recorder(self.device, perception.artifacts)
         self._package_queries = None
 
     def __enter__(self):
@@ -62,6 +64,7 @@ class Phone:
         return self
 
     def close(self):
+        self._recorder.close()
         if self._package_queries is not None:
             self._package_queries.close()
             self._package_queries = None
@@ -75,6 +78,14 @@ class Phone:
 
     def get_device_info(self):
         return self.device.info()
+
+    def start_recording(self, *, max_seconds=60):
+        validate({"max_seconds": max_seconds}, START_RECORDING)
+        return self._recorder.start(max_seconds)
+
+    def stop_recording(self, *, recording_id):
+        validate({"recording_id": recording_id}, STOP_RECORDING)
+        return self._recorder.stop(recording_id)
 
     def get_current_app(self):
         display = self.device.display()
@@ -113,9 +124,15 @@ class Phone:
         return share_element_fields(summary) if format == "shared" else summary
 
     def read_ocr(self):
+        display = self.device.display()
         screen = self.device.screen()
-        return {"elements": [e.public() for e in self.perception.recognize(screen)],
-                "screenshot": screen.save(self.perception.artifacts), "size": screen.size}
+        if screen.size != display.size:
+            raise PhoneError("PAGE_CHANGED", "Screen dimensions changed during capture.", retryable=True)
+        elements = [e.public() for e in self.perception.recognize(screen)]
+        if self.device.display() != display:
+            raise PhoneError("PAGE_CHANGED", "The foreground window changed during OCR.", retryable=True)
+        frame = record_frame(self.perception.artifacts, screen.png, self.serial, display)
+        return {"elements": elements, "screenshot": frame["path"], "size": screen.size, "frame": frame["frame"]}
 
     def find_element(self, **selector) -> LocatedElement:
         query = Selector(**selector)
@@ -191,6 +208,10 @@ class Phone:
     def set_text(self, text, **params):
         """Fill the entire target field, replacing any previous value."""
         return self.execute_action("set_text", text=text, **params)
+
+    def set_checked(self, selector: dict, checked: bool, **feedback):
+        """Ensure one visible native checkable control reaches the requested state."""
+        return self.execute_action("set_checked", selector=selector, checked=checked, **feedback)
 
     def press_key(self, key, **feedback):
         return self.execute_action("press_key", key=key, **feedback)

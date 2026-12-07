@@ -61,6 +61,10 @@ PAGE_STATE = obj({
 })
 DURATION = {"type": "integer", "minimum": 1, "maximum": 10000}
 DIRECTION = {"enum": ["up", "down", "left", "right"]}
+START_RECORDING = obj({"max_seconds": {"type": "integer", "minimum": 1, "maximum": 180, "default": 60}},
+                      description="Record silent MP4 on this device in a persistent session.")
+STOP_RECORDING = obj({"recording_id": {"type": "string", "pattern": "^[0-9a-f]{32}$"}},
+                     ["recording_id"], description="Finalize this session's recording and return its verified MP4.")
 PREVIEW = obj({"preview": {"type": "boolean", "default": True},
                "strict_page": {"type": "boolean", "default": False, "description": "Bind this frame to the foreground application's active-window hierarchy. A later frame tap requires the same fingerprint."},
                "scale": {"type": "number", "minimum": 0.1, "maximum": 1},
@@ -80,6 +84,9 @@ MUTATIONS = {
                    "duration_ms": DURATION, **FEEDBACK}, ["direction"]),
     "set_text": obj({"text": {"type": "string"}, "selector": SELECTOR, **FEEDBACK}, ["text"],
                     description="Preferred for a whole draft or search query. Replace the field and verify its full value. An empty string clears it."),
+    "set_checked": obj({"selector": NATIVE, "checked": {"type": "boolean"}, **FEEDBACK,
+                        "expect": {**EXPECT, "not": {"required": ["editor"]}}}, ["selector", "checked"],
+                       description="Set and verify one native checkable control. If already satisfied, no click is dispatched."),
     "input_text": obj({"text": TEXT, "selector": SELECTOR, **FEEDBACK}, ["text"],
                       description="Insert at the cursor or replace the selection in an existing draft. For a whole field use set_text."),
     "press_key": obj({"key": {"enum": list(KEYS)}, **FEEDBACK}, ["key"]),
@@ -96,6 +103,7 @@ MUTATIONS = {
                      oneOf=[{"required": ["uri"]}, {"required": ["settings_action"]}]),
 }
 PARAMS = {
+    "start_recording": START_RECORDING, "stop_recording": STOP_RECORDING,
     "list_devices": obj({}), "connect_device": obj({"address": TEXT}), "get_device_info": obj({}),
     "get_current_app": obj({}), "query_apps": APP_QUERY, "get_screen": PREVIEW, "read_ocr": obj({}),
     "get_ui_hierarchy": UI_HIERARCHY, "get_page_state": PAGE_STATE,

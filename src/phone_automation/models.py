@@ -76,6 +76,7 @@ class Element:
     confidence: float | None = None
     native_bounds: Bounds | None = None
     ancestors: tuple[int, ...] = field(default_factory=tuple, repr=False)
+    checkable: bool | None = None
 
     def public(self) -> dict:
         data = vars(self).copy()
@@ -168,7 +169,10 @@ class Page:
         for i in selected:
             e = self.elements[i]
             parent = next((positions[j] for j in reversed(e.ancestors) if j in positions), None)
-            rows.append([parent, e.public()])
+            # Keep v2 fingerprints comparable to strict frames saved before checkable was exposed.
+            fields = e.public()
+            fields.pop("checkable")
+            rows.append([parent, fields])
         data = json.dumps([asdict(self.display), rows], sort_keys=True).encode()
         return sha256(data).hexdigest()[:20]
 
@@ -188,7 +192,7 @@ def share_element_fields(summary: dict) -> dict:
     if len(rows) < 2:
         return summary
     fields = ("source", "package", "visible", "clickable", "editable", "enabled", "focused",
-              "checked", "selected", "scrollable", "password", "confidence", "native_bounds")
+              "checked", "checkable", "selected", "scrollable", "password", "confidence", "native_bounds")
     defaults = {k: rows[0][k] for k in fields if all(row[k] == rows[0][k] for row in rows[1:])}
     if not defaults:
         return summary

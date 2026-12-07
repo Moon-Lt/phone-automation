@@ -35,6 +35,10 @@ class Session:
                 request_id = request["request_id"]
             validate_request(request)
             action, params, serial = request["action"], request.get("params", {}), request.get("serial")
+            if action in {"start_recording", "stop_recording"} and not self.persistent:
+                raise PhoneError("SESSION_REQUIRED", "Use --serve so recording and device actions share a session.")
+            if action == "stop_recording" and (self.current is None or (serial and serial != self.current.serial)):
+                raise PhoneError("RECORDING_NOT_FOUND", "The recording belongs to a different session or device.")
             if action == "list_devices":
                 data = list_devices()
             else:
@@ -81,7 +85,7 @@ def main(argv=None):
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--schema", action="store_true", help="Print JSON Schema for accepted requests")
     mode.add_argument("--serve", action="store_true", help="Process one JSON request per line until EOF")
-    parser.add_argument("--artifacts", help="Directory for screenshots")
+    parser.add_argument("--artifacts", help="Directory for screenshots, frame metadata and recordings")
     parser.add_argument("--fast-region-ocr", action="store_true",
                         help="Use a 384-pixel detector short side for cropped OCR")
     parser.add_argument("--verbose", action="store_true", help="Log command names and timings to stderr")

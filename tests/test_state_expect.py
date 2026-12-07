@@ -1,4 +1,5 @@
 import json
+from contextlib import contextmanager
 from dataclasses import replace
 
 import pytest
@@ -176,6 +177,39 @@ def test_editor_expect_selection_uses_the_bound_input_connection(rig):
     assert result["success"] is True
     assert result["text_verification"]["source"] == "bound_input_connection"
     assert result["text_verification"]["observed_selection"] == [5, 5]
+
+
+@pytest.mark.parametrize(("expectation", "verified"), [
+    ({"text": "1234"}, False),
+    ({"text": "12-34"}, True),
+    ({"text": "12-34", "selection_start": 4, "selection_end": 4}, False),
+])
+def test_editor_formatted_after_submission(rig, expectation, verified):
+    edit = native("", resource_id="demo:id/number", class_name="android.widget.EditText",
+                  focused=True, editable=True)
+    rig.state.page = page(edit)
+    commits = []
+
+    class Binding:
+        def commit(self, *, text):
+            commits.append(text)
+            rig.state.page = page(replace(edit, text=text))
+
+        def editor_state(self):
+            return "1234", 4, 4
+
+    @contextmanager
+    def bound_editor(_):
+        yield Binding()
+        rig.state.page = page(replace(edit, text="12-34"))
+
+    rig.device.bound_editor.side_effect = bound_editor
+    result = rig.phone.input_text("1234", selector={"resource_id": edit.resource_id},
+                                  expect={"editor": expectation}, timeout=.1)
+    assert result["success"] is verified
+    assert result["text_verification"]["source"] == "ui_hierarchy"
+    assert "observed_selection" not in result["text_verification"]
+    assert commits == ["1234"]
 
 
 def test_editor_expect_selection_rejects_wrong_cursor_without_replaying(rig):

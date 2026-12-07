@@ -4,4 +4,6 @@
   <item type="id" name="board" />
   <item type="id" name="rows" />
   <item type="id" name="status" />
+  <item type="id" name="toggle" />
+  <item type="id" name="toggle_count" />
 </resources>

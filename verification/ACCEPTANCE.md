@@ -1,5 +1,19 @@
 # Android 实机验收记录
 
+## v0.2.0
+
+2026 年 12 月 7 日，Windows 主机通过 USB 连接一台小米 M2012K11AC（Android 12、SDK 32、1080 × 2400）。本次使用 UIAutomator2 3.9.0、RapidOCR ONNX Runtime 1.4.4 和 ONNX Runtime 1.32.0。在新测试 APK 上，13 项主检查全部通过，另通过离线 WebView 和外部视觉请求交接检查。
+
+| 场景 | 回读证据 |
+| --- | --- |
+| 幂等开关 | 按“开、开、关”调用三次。测试 App 独立记录的状态变化次数依次为 1、1、2。第二次回执为 `verified`、`executed:false`。 |
+| OCR 与录屏 | OCR 从无原生文字的 Canvas 读到 `ORBIT`，用同一原图的 `frame` 在 (542, 523) 点击，界面由 `Ready` 变为 `Canvas pressed`。导出的 MP4 为 1080 × 2400、4.476 秒、121 帧、零条音轨。解码 0.293 秒与 3.484 秒的状态文字区域，分别与点击前后截图吻合。同一 ID 再次停止取得相同文件。 |
+| 应用自动格式化 | Agent 输入 `1234`，测试 App 将其显示为 `12-34`。字段核验和随后独立定位均读到格式化后的值。 |
+
+本轮完整离线套件共 236 项通过，涵盖过期 OCR 凭据、录屏中断与文件截断、开关零次或一次派发等情况。真机范围为上述一台 USB 设备。测试结束后已移除测试 App 并核对输入法恢复。可从仓库运行 `tests/accept_device.py`，生成本次运行的 JSON、截图和视频；电脑需安装 FFmpeg 的 `ffmpeg` 与 `ffprobe`。
+
+## v0.1.0
+
 2026 年 11 月 21 日，在 Windows 主机上通过 USB 对一台小米 M2012K11AC 运行了 `tests/accept_device.py`。手机运行 Android 12（SDK 32），竖屏分辨率为 1080 × 2400。测试使用项目内附的 `dev.phoneautomation.fixture`，该 APK 包含原生控件、自绘 Canvas 及离线 WebView。每项检查的执行证据、跟踪 ID、依赖版本、APK 哈希与运行时间见 [脱敏 JSON](real-device.json)。
 
 | 验收项 | 实机观察 | 结果 |

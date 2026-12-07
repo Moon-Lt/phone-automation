@@ -105,6 +105,9 @@ class Runtime:
         if r.action == "scroll_to":
             self._scroll_to(r, p, before)
             return
+        if r.action == "set_checked":
+            self._set_checked(r, p, before)
+            return
         target = None
         if "selector" in p:
             target = self.sense.find(Selector(**p["selector"]), before)
@@ -199,6 +202,49 @@ class Runtime:
     def _point(point, page):
         if not inside(point, (0, 0, *page.display.size)):
             raise PhoneError("OUT_OF_BOUNDS", "Coordinate lies outside the current display.", size=page.display.size)
+
+    def _set_checked(self, r, p, before):
+        query = Selector(**p["selector"])
+        desired = p["checked"]
+        if not before.display.shows_package(before.display.package):
+            raise PhoneError("PAGE_CHANGED", "The target app does not own the focused window.", retryable=True)
+        matches = self._visible_matches(before, query)
+        if matches is None:
+            raise PhoneError("TARGET_UNCONFIRMED", "No unique foreground scope for the toggle.")
+        target = unique(matches)
+        if target is None:
+            raise PhoneError("ELEMENT_NOT_FOUND", "No visible native control matches the toggle selector.")
+        r.target = {**target.public(), "route": ["uiautomator2"]}
+        if (target.source != "uiautomator2" or target.checkable is not True
+                or type(target.checked) is not bool or not target.class_name):
+            raise PhoneError("CHECKED_STATE_UNAVAILABLE", "The control must expose a native checkable state.")
+        expected = p.get("expect", {})
+        r.postcondition = {"requested": expected, "checked": {"selector": query.fields(), "expected": desired,
+                                                               "observed": target.checked}}
+        if p.get("capture"):
+            self._capture(r, "before")
+        if target.checked != desired:
+            if target.enabled is not True or target.clickable is not True:
+                raise PhoneError("NOT_ACTIONABLE", "The toggle must be enabled and clickable to change state.")
+            r.dispatch("click", lambda: self.device.click_if_checked(target, query, before),
+                       method="uiautomator2.click", from_checked=target.checked, to_checked=desired)
+
+        def checked_now(page, _screen):
+            current = self._visible_matches(page, query) if page.display == before.display else None
+            observed = None
+            if current is not None and len(current) == 1:
+                node = current[0]
+                if (node.source == target.source and node.package == target.package and node.checkable is True
+                        and node.class_name == target.class_name and node.resource_id == target.resource_id):
+                    observed = node.checked
+            r.postcondition["checked"]["observed"] = observed
+            return observed is desired
+
+        self._verify(r, p, before, expected, None, required=checked_now)
+        if r.success:
+            r.evidence = "checked_state_observed" if r.executed else "checked_state_already_satisfied"
+        if p.get("capture") or not r.success:
+            self._capture(r, "after")
 
     def _scroll_to(self, r, p, before):
         query = Selector(**p["selector"])
@@ -493,6 +539,9 @@ class Runtime:
                         raise
                     if last_problem is None or exc.code != "PAGE_UNSTABLE":
                         last_problem = exc
+            elif required is not None:
+                if required(page, None):
+                    evidence = "postcondition_observed"
             elif check_field:
                 if text_ok:
                     evidence = "exact_text_in_target_editor" if exact else "text_observed_in_target_editor"
@@ -537,7 +586,7 @@ class Runtime:
         if exact and r.text_verification and not r.text_verification["matched"]:
             r.status, r.success = "unverified", None
             r.error = PhoneError("TEXT_NOT_VERIFIED", "The complete value was not confirmed in the target editor.").as_dict()
-        elif expected or r.action == "close_app":
+        elif expected or required is not None or r.action == "close_app":
             details = {"expect": expected}
             if last_problem:
                 details["last_observation"] = last_problem.as_dict()
@@ -557,12 +606,8 @@ class Runtime:
         if not current or current.password:
             return False, page
         source, text = "ui_hierarchy", current.text
-        selection = None
-        if editor_state is not None:
-            text, selection_start, selection_end = editor_state
-            selection = (selection_start, selection_end)
-            source = "bound_input_connection"
-        elif needs_native_value(value):
+        expected_text = editor_expectation.get("text") if editor_expectation else None
+        if needs_native_value(value) or (editor_expectation and needs_native_value(expected_text or text)):
             try:
                 text = self.device.editor_text(current, scope=scope) if scope else self.device.editor_text(current)
             except PhoneError as exc:
@@ -573,7 +618,12 @@ class Runtime:
             if text != current.text:
                 # The final page and any extra element expectation should see the actual value.
                 page = replace(page, elements=[replace(e, text=text) if e is current else e for e in page.elements])
-        expected_text = editor_expectation.get("text") if editor_expectation else None
+        # The app can rewrite the field after the temporary IME takes its snapshot.
+        # Its cursor offsets are meaningful only for the value they were measured on.
+        selection = None
+        if editor_state is not None and editor_state[0] == text:
+            selection = editor_state[1:]
+            source = "bound_input_connection"
         matched = (text == expected_text if expected_text is not None
                    else text == value if exact else inserted(editor.text, text, value))
         expected_start = editor_expectation.get("selection_start") if editor_expectation else None

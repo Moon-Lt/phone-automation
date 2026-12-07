@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.2.0
+
+- Verify targeted text input against the latest observed field value when an app reformats it after submission. Discard cursor offsets captured for the previous value.
+- Return a full-resolution frame from `read_ocr` so a subsequent tap can verify the same observation before dispatch.
+- Set native checkable controls to a requested state with `set_checked`. The result reports whether a tap was required.
+- Record short, silent Android demos with `start_recording` and `stop_recording` in a Python or JSONL session. Collect the verified MP4 from the task artifacts.
+
 ## v0.1.0
 
 - Ship a shared Android automation runtime for the Python API, the JSON CLI, and persistent JSONL sessions.

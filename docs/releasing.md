@@ -15,7 +15,7 @@ python -m twine check --strict dist/*
 - 在干净的虚拟环境安装 wheel，运行 `phone-automation --schema`。核对 wheel 包含 `package-query.dex` 和 `bound-input.apk`。
 - 在 GitHub Actions 检查 Windows／Python 3.12 和 Ubuntu／Python 3.10 的离线测试与构建结果。
 - 对 wheel 与源码包生成 SHA-256 校验文件。Linux 可在 `dist` 中运行 `sha256sum *.whl *.tar.gz > SHA256SUMS.txt`，Windows 可用 `Get-FileHash -Algorithm SHA256`。
-- 在 GitHub Release 草稿选择已核对的提交，填入[版本说明](release-notes/v0.1.0.md)，附上 wheel、源码包和校验文件。
+- 在 GitHub Release 草稿选择已核对的提交，填入[版本说明](release-notes/v0.2.0.md)，附上 wheel、源码包和校验文件。
 
 ## 转为公开发布时
 
