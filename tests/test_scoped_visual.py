@@ -2,15 +2,14 @@ import io
 from itertools import chain, cycle
 from unittest.mock import Mock
 
-from PIL import Image
 import pytest
+from conftest import page, screen
+from PIL import Image
 
 from phone_automation.errors import PhoneError
 from phone_automation.models import Element, Page, Screen, Selector
 from phone_automation.uiautomator import parse_hierarchy
 from phone_automation.vision import VisionTarget
-
-from conftest import page, screen
 
 
 def layout(*panels):

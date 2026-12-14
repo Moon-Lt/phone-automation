@@ -4,8 +4,8 @@ import io
 from types import SimpleNamespace
 from unittest.mock import Mock
 
-from PIL import Image
 import pytest
+from PIL import Image
 
 from phone_automation.actions import Phone
 from phone_automation.models import Display, Element, Page, Screen

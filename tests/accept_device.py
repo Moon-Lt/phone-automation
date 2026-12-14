@@ -1,23 +1,23 @@
 """Run the fixture acceptance checks on a selected physical Android device."""
 import argparse
-from datetime import datetime, timezone
-from hashlib import sha256
-from importlib.metadata import version
 import json
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import time
+from datetime import datetime, timezone
+from hashlib import sha256
+from importlib.metadata import version
+from pathlib import Path
+from uuid import uuid4
 
 from PIL import Image, ImageChops, ImageStat
 
-from phone_automation import PhoneError, connect_device
+from phone_automation import PhoneError, apply_delta, connect_device
 from phone_automation.actions import default_artifacts
 from phone_automation.adb import IME
 from phone_automation.models import center
-
 
 PKG = "dev.phoneautomation.fixture"
 FIXTURE = Path(__file__).resolve().parent / "fixture" / "fixture.apk"
@@ -151,6 +151,125 @@ def check_formatted_input(phone):
     phone.find_element(**selector, text="12-34")
     return {"sent": "1234", "observed": "12-34", "trace": result["trace_id"],
             "text_verification": result["text_verification"]}
+
+
+def check_agent_runtime(phone):
+    """Observe, act, reconcile and intentionally invalidate a live reference."""
+    def restart():
+        phone.device.shell("am", "start", "-S", "-W", "-n", PKG + "/.Main")
+        phone.wait_for_element(resource_id=PKG + ":id/toggle", timeout=10)
+        check(phone.get_current_app()["package"] == PKG, "Fixture must own the foreground.")
+
+    def target(observation, resource):
+        row, = [e for e in observation["elements"] if e.get("resource_id") == PKG + ":id/" + resource]
+        return {"snapshot": observation["snapshot"], "ref": row["ref"]}
+
+    restart()
+    health = phone.device_health()
+    check(health["state"] == "device" and health["awake"] is not False, "Unexpected device state.")
+    first = phone.observe()
+    checked = {"attributes": {"selector": {"resource_id": PKG + ":id/toggle"}, "values": {"checked": True}}}
+    protections = {}
+    if first["window_identity"]:
+        # Same foreground name and same layout, but Android allocated another window.
+        cases = (
+            ("tap", "toggle", {"expect": checked}),
+            ("tap", "toggle", {"capture": True, "expect": checked}),
+            ("set_checked", "toggle", {"checked": True}),
+            ("set_text", "query", {"text": "stale-test"}),
+            ("input_text", "query", {"text": "stale-test"}),
+            ("editor_action", "query", {"action": "search"}),
+            ("scroll", "rows", {"direction": "down"}),
+        )
+        for action, resource, options in cases:
+            saved = phone.observe(require_window=True)
+            old = target(saved, resource)
+            original = phone.runtime.snapshots.latest.summary
+            restart()
+            live = phone.perception.ui.read()
+            check(live.display.window_id != original["window_id"], "Android did not recreate the window.")
+            check(live.fingerprint == original["fingerprint"], "Fixture layout changed on restart.")
+            stale = phone.execute_action(action, **old, **options)
+            check(stale["executed"] is False and stale["error"]["code"] in {"PAGE_CHANGED", "STALE_SNAPSHOT"},
+                  f"A {action} reference survived fixture window replacement.")
+            check(not any(step["acknowledged"] is not False for step in stale["steps"]),
+                  f"{action} sent a preparatory step using a stale reference.")
+            after = phone.perception.ui.read()
+            check(after.fingerprint == live.fingerprint, f"Stale {action} changed the fixture.")
+            phone.find_element(resource_id=PKG + ":id/toggle_count", text="Changes: 0")
+            name = "tap_capture" if options.get("capture") else action
+            protections[name] = stale["error"]["code"]
+        rejected = protections["tap"]
+    else:
+        rejected = "window_signature_unavailable"
+
+    previous = phone.observe()
+    options = dict(**target(previous, "toggle"), operation_id=uuid4().hex, response="delta", expect=checked)
+    result = verified(phone.tap(**options))
+    current = apply_delta(previous, result["after"])
+    check(any(e.get("text") == "Changes: 1" for e in current["elements"]), "Delta missed the change count.")
+    duplicate = phone.tap(**options)
+    receipt = phone.get_operation(options["operation_id"])
+    check(duplicate == receipt and receipt["replayed"] and receipt["trace_id"] == result["trace_id"],
+          "Duplicate delivery did not replay the original receipt.")
+    phone.find_element(resource_id=PKG + ":id/toggle_count", text="Changes: 1")
+    noop = phone.set_checked(**target(current, "toggle"), checked=True)
+    check(noop["success"] and not noop["executed"], "set_checked reference should be a no-op.")
+    stale = target(noop["after"], "toggle")
+    phone.perception.ui.reset()
+    refused = phone.tap(**stale, expect=checked)
+    check(not refused["executed"] and refused["error"]["code"] == "STALE_SNAPSHOT", "Reset retained a stale snapshot.")
+    refreshed = phone.observe()
+    write = verified(phone.set_text("Agent 42", **target(refreshed, "query")))
+    check(write["text_verification"]["matched"], "Could not verify the editor by reference.")
+    phone.find_element(resource_id=PKG + ":id/toggle_count", text="Changes: 1")
+    return {"window_replaced": rejected, "stale_reference_checks": protections,
+            "tap_method": result["steps"][0].get("method", "tap"),
+            "verified_changes_after_duplicate": 1, "receipt_replayed": True, "checked_noop": True,
+            "post_reset": refused["error"]["code"], "editor_verified": True}
+
+
+def check_jsonl_cleanup(phone, artifacts):
+    """One child process, invalid rows, two fresh tickets and a clean EOF."""
+    from phone_automation.bound_input import PACKAGE
+
+    dev = phone.device
+    user = dev.current_user()
+
+    def state():
+        ime = dev.shell("settings", "--user", user, "get", "secure", "default_input_method")
+        helper = dev.shell("pm", "list", "packages", "--user", user, PACKAGE)
+        enabled = dev.shell("ime", "list", "-s")
+        return ime, helper, sorted(enabled.splitlines())
+
+    check(dev.display().shows_package(PKG), "Fixture must own the foreground.")
+    before = state()
+    edit = {"resource_id": PKG + ":id/query"}
+    insert = {"action": "input_text", "params": {"text": "42", "selector": edit,
+              "operation_id": uuid4().hex, "expect": {"editor": {"text": "42"}}}}
+    rows = [
+        {"action": "connect_device", "serial": dev.serial},
+        b'{"action":"device_health","request_id":"\xff"}',
+        b'{"action":"device_health","params":{},"params":{}}',
+        {"action": "set_text", "params": {"selector": edit, "text": ""}},
+        insert, insert,
+        {"action": "editor_action", "params": {"selector": edit, "action": "search",
+            "expect": {"element": {"resource_id": PKG + ":id/status", "text": "Editor action 3"}}}},
+    ]
+    payload = b"".join((row if isinstance(row, bytes) else json.dumps(row).encode()) + b"\n" for row in rows)
+    run = subprocess.run([sys.executable, "-m", "phone_automation", "--serve", "--artifacts", str(artifacts)],
+                         input=payload, capture_output=True, check=True, timeout=100)
+    replies = [json.loads(line) for line in run.stdout.splitlines()]
+    check(len(replies) == len(rows), "The JSONL process lost a reply.")
+    check(all(reply["error"]["code"] == "INVALID_JSON" for reply in replies[1:3]), "Bad request accepted.")
+    check(all(replies[i]["ok"] for i in (0, 3, 4, 5, 6)),
+          f"Agent session failed: {[(r.get('error') or {}).get('code') for r in replies]}")
+    check(replies[5]["result"]["replayed"] and replies[5]["trace_id"] == replies[4]["trace_id"],
+          "Repeated insert was not deduplicated.")
+    check(before == state(), "Keyboard, enabled methods or helper package not restored at EOF.")
+    check(phone.find_element(**edit).element.text == "42", "Unexpected text after repeated insert.")
+    return {"invalid_rows_rejected": 2, "single_insert_verified": True, "editor_action_verified": True,
+            "keyboard_and_packages_restored": True}
 
 
 def run(serial, output):
@@ -297,9 +416,13 @@ def run(serial, output):
         web = phone.wait_for_element(hint="Show details", timeout=8)
         opened = verified(web.click(expect={"element": {"hint": "Web content opened"}}))
         extras["local_webview"] = {"target_source": web.element.source, "verification": opened["postcondition"], "trace": opened["trace_id"]}
+        extras["agent_runtime"] = check_agent_runtime(phone)
+        print("PASS agent runtime: window guard, deltas, deduplication, reset and editor", flush=True)
+        extras["jsonl_session"] = check_jsonl_cleanup(phone, screenshots)
+        print("PASS JSONL: invalid rows, one insert, search and keyboard cleanup", flush=True)
         stop = verified(phone.close_app(PKG))
         report["cleanup"]["close_app"] = stop["evidence"]
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 - record the failed stage before restoring the device
         reason = str(exc).replace(serial, "[device]")
         if report["checks"][stage-1]["status"] == "not_run":
             report["checks"][stage-1].update(status="failed", reason=reason)
@@ -322,7 +445,7 @@ def run(serial, output):
             try:
                 operation()
                 report["cleanup"][name] = True
-            except Exception as exc:
+            except Exception as exc:  # noqa: BLE001 - continue all independent cleanup steps
                 report["cleanup"][name] = str(exc).replace(serial, "[device]")
                 report["problem"] = f"Cleanup failed: {name}"
         report["finished_at"] = datetime.now(timezone.utc).isoformat()

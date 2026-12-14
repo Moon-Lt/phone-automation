@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phone-automation"
-version = "0.2.0"
+version = "0.3.0rc3"
 description = "Android automation for computer agents with UIAutomator2, local OCR and verified ADB actions"
 readme = "README.md"
 requires-python = ">=3.10"

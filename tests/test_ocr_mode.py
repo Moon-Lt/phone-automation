@@ -2,9 +2,10 @@ import io
 import sys
 from types import SimpleNamespace
 
+from conftest import screen
+
 from phone_automation.cli import Session, main
 from phone_automation.ocr import RapidOcr
-from conftest import screen
 
 
 def test_fast_regions_reuses_model_and_restores_full_screen_resolution(monkeypatch):

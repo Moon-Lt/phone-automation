@@ -22,17 +22,22 @@ class RapidOcr:
         self._lock = Lock()
 
     def recognize(self, screen: Screen, region: Bounds | None = None) -> list[Element]:
+        return self._read(screen, region, fast=self.fast_regions and region is not None)
+
+    def recognize_precise(self, screen: Screen, region: Bounds) -> list[Element]:
+        """Retry an uncertain region at the normal detector size on the same pixels."""
+        return self._read(screen, region, fast=False)
+
+    def _read(self, screen: Screen, region: Bounds | None, *, fast: bool) -> list[Element]:
         try:
-            image = screen.image()
-            if region is not None:
-                image = image.crop(region)
+            image = screen.crop(region) if region is not None else screen.image()
             with self._lock:
                 if self._model is None:
                     from rapidocr_onnxruntime import RapidOCR
                     self._model = RapidOCR(intra_op_num_threads=2, inter_op_num_threads=1)
                 if self.fast_regions:
                     # One set of ONNX weights serves both crops and full-screen reads.
-                    self._model.text_det.limit_side_len = 384 if region is not None else 736
+                    self._model.text_det.limit_side_len = 384 if fast else 736
                 rows, _ = self._model(image)
         except Exception as exc:
             raise PhoneError("OCR_UNAVAILABLE", f"Local OCR failed: {type(exc).__name__}: {exc}") from exc

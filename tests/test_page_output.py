@@ -3,12 +3,11 @@ import json
 from unittest.mock import Mock, call
 
 import pytest
+from conftest import native, page
 
 from phone_automation import cli
 from phone_automation.errors import PhoneError
 from phone_automation.uiautomator import UIAutomator
-from conftest import native, page
-
 
 APP_ROOT = '<node package="demo" bounds="[0,0][100,200]"><node package="demo" text="应用" bounds="[2,4][38,20]"/></node>'
 OTHER_ROOT = '<node package="system" text="其他窗口的通知" bounds="[0,0][100,3]"/>'

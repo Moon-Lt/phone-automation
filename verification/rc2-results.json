@@ -1,0 +1,456 @@
+{
+  "date": "2026-12-14",
+  "version": "0.3.0rc2",
+  "baseline": "0.3.0rc1",
+  "host": "Windows, Python 3.12.10",
+  "transport": "USB",
+  "fixture_sha256": "39cf485f3900c4bc0eafc1a20b81f32f05e6552fa01ce22efabbfb682e6ef1e4",
+  "device": {
+    "model": "M2012K11AC",
+    "manufacturer": "Xiaomi",
+    "android_version": "12",
+    "sdk": "32",
+    "wm_size": "Physical size: 1080x2400",
+    "screen_size": [1080, 2400]
+  },
+  "dependencies": {
+    "uiautomator2": "3.11.2",
+    "rapidocr-onnxruntime": "1.4.4",
+    "onnxruntime": "1.32.0"
+  },
+  "window_replacement_trials": [
+    {
+      "method": "tap",
+      "trial": 1,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "PAGE_CHANGED",
+      "dispatched_via": [
+        "window_guard"
+      ],
+      "independent_effect": false
+    },
+    {
+      "method": "tap_capture",
+      "trial": 1,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    },
+    {
+      "method": "set_checked",
+      "trial": 1,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    },
+    {
+      "method": "set_text",
+      "trial": 1,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    },
+    {
+      "method": "tap",
+      "trial": 2,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "PAGE_CHANGED",
+      "dispatched_via": [
+        "window_guard"
+      ],
+      "independent_effect": false
+    },
+    {
+      "method": "tap_capture",
+      "trial": 2,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    },
+    {
+      "method": "set_checked",
+      "trial": 2,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    },
+    {
+      "method": "set_text",
+      "trial": 2,
+      "actual_window_changed": true,
+      "same_display": false,
+      "same_fingerprint": true,
+      "status": "failed",
+      "executed": false,
+      "error": "STALE_SNAPSHOT",
+      "dispatched_via": [],
+      "independent_effect": false
+    }
+  ],
+  "agent_runtime": {
+    "window_replaced": "PAGE_CHANGED",
+    "stale_reference_checks": {
+      "tap": "PAGE_CHANGED",
+      "tap_capture": "STALE_SNAPSHOT",
+      "set_checked": "STALE_SNAPSHOT",
+      "set_text": "STALE_SNAPSHOT",
+      "input_text": "STALE_SNAPSHOT",
+      "editor_action": "STALE_SNAPSHOT",
+      "scroll": "STALE_SNAPSHOT"
+    },
+    "tap_method": "window_guard",
+    "verified_changes_after_duplicate": 1,
+    "receipt_replayed": true,
+    "checked_noop": true,
+    "post_reset": "STALE_SNAPSHOT",
+    "editor_verified": true
+  },
+  "jsonl_session": {
+    "invalid_rows_rejected": 2,
+    "single_insert_verified": true,
+    "editor_action_verified": true,
+    "keyboard_and_packages_restored": true
+  },
+  "typing": {
+    "rc1": {
+      "version": "0.3.0rc1",
+      "measurements": [
+        {
+          "trial": 1,
+          "action": "set_text",
+          "ms": 654.15
+        },
+        {
+          "trial": 1,
+          "action": "input_text",
+          "ms": 2118.02
+        },
+        {
+          "trial": 2,
+          "action": "set_text",
+          "ms": 625.5
+        },
+        {
+          "trial": 2,
+          "action": "input_text",
+          "ms": 1987.03
+        },
+        {
+          "trial": 3,
+          "action": "set_text",
+          "ms": 605.76
+        },
+        {
+          "trial": 3,
+          "action": "input_text",
+          "ms": 2059.64
+        },
+        {
+          "trial": 4,
+          "action": "set_text",
+          "ms": 551.11
+        },
+        {
+          "trial": 4,
+          "action": "input_text",
+          "ms": 1841.37
+        },
+        {
+          "trial": 5,
+          "action": "set_text",
+          "ms": 539.03
+        },
+        {
+          "trial": 5,
+          "action": "input_text",
+          "ms": 2108.98
+        },
+        {
+          "trial": 6,
+          "action": "set_text",
+          "ms": 517.44
+        },
+        {
+          "trial": 6,
+          "action": "input_text",
+          "ms": 1978.25
+        },
+        {
+          "trial": 7,
+          "action": "set_text",
+          "ms": 534.83
+        },
+        {
+          "trial": 7,
+          "action": "input_text",
+          "ms": 2107.37
+        }
+      ],
+      "medians_ms": {
+        "set_text": 551.11,
+        "input_text": 2059.64
+      },
+      "installs": 7,
+      "removals": 7,
+      "preparations": 14,
+      "commits": 7,
+      "keyboard_restored_between_writes": true,
+      "helper_removed_after_close": true,
+      "fixture_removed": true
+    },
+    "rc2": {
+      "version": "0.3.0rc2",
+      "measurements": [
+        {
+          "trial": 1,
+          "action": "set_text",
+          "ms": 654.72
+        },
+        {
+          "trial": 1,
+          "action": "input_text",
+          "ms": 1936.71
+        },
+        {
+          "trial": 2,
+          "action": "set_text",
+          "ms": 554.11
+        },
+        {
+          "trial": 2,
+          "action": "input_text",
+          "ms": 1625.74
+        },
+        {
+          "trial": 3,
+          "action": "set_text",
+          "ms": 573.63
+        },
+        {
+          "trial": 3,
+          "action": "input_text",
+          "ms": 1283.56
+        },
+        {
+          "trial": 4,
+          "action": "set_text",
+          "ms": 592.55
+        },
+        {
+          "trial": 4,
+          "action": "input_text",
+          "ms": 1366.27
+        },
+        {
+          "trial": 5,
+          "action": "set_text",
+          "ms": 493.65
+        },
+        {
+          "trial": 5,
+          "action": "input_text",
+          "ms": 1470.54
+        },
+        {
+          "trial": 6,
+          "action": "set_text",
+          "ms": 583.33
+        },
+        {
+          "trial": 6,
+          "action": "input_text",
+          "ms": 1518.32
+        },
+        {
+          "trial": 7,
+          "action": "set_text",
+          "ms": 542.04
+        },
+        {
+          "trial": 7,
+          "action": "input_text",
+          "ms": 1471.34
+        }
+      ],
+      "medians_ms": {
+        "set_text": 573.63,
+        "input_text": 1471.34
+      },
+      "installs": 1,
+      "removals": 1,
+      "preparations": 9,
+      "commits": 7,
+      "keyboard_restored_between_writes": true,
+      "helper_removed_after_close": true,
+      "fixture_removed": true
+    }
+  },
+  "native_taps": {
+    "mode": "refs",
+    "samples_per_path": 20,
+    "verified_transitions": 40,
+    "summary": {
+      "fresh": {
+        "elapsed_ms": {
+          "p50": 388.992,
+          "p95": 417.477
+        },
+        "json_bytes": {
+          "p50": 3151.0,
+          "p95": 3152
+        },
+        "device_calls": {
+          "p50": 6.0,
+          "p95": 6
+        },
+        "ui_rpc": {
+          "p50": 3.0,
+          "p95": 3
+        },
+        "dumpWindowHierarchy": {
+          "p50": 3.0,
+          "p95": 3
+        },
+        "shell": {
+          "p50": 3.0,
+          "p95": 3
+        },
+        "display": {
+          "p50": 2.0,
+          "p95": 2
+        },
+        "adb_server_connections": {
+          "p50": 6.0,
+          "p95": 6
+        }
+      },
+      "reuse_after": {
+        "elapsed_ms": {
+          "p50": 251.784,
+          "p95": 286.29
+        },
+        "json_bytes": {
+          "p50": 1596.5,
+          "p95": 1598
+        },
+        "device_calls": {
+          "p50": 4.0,
+          "p95": 4
+        },
+        "ui_rpc": {
+          "p50": 2.0,
+          "p95": 2
+        },
+        "dumpWindowHierarchy": {
+          "p50": 2.0,
+          "p95": 2
+        },
+        "shell": {
+          "p50": 2.0,
+          "p95": 2
+        },
+        "display": {
+          "p50": 1.0,
+          "p95": 1
+        },
+        "adb_server_connections": {
+          "p50": 4.0,
+          "p95": 4
+        }
+      }
+    },
+    "samples": {
+      "fresh": {
+        "elapsed_ms": [415.377, 381.03, 408.933, 342.325, 408.338, 345.998, 399.137, 347.717, 415.47, 403.444, 371.038, 390.457, 400.611, 387.527, 338.073, 368.166, 378.754, 417.477, 366.601, 439.217],
+        "json_bytes": [3149, 3150, 3149, 3150, 3149, 3152, 3151, 3152, 3151, 3152, 3151, 3152, 3151, 3152, 3151, 3152, 3151, 3152, 3151, 3152],
+        "device_calls": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6],
+        "ui_rpc": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "dumpWindowHierarchy": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "shell": [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3],
+        "display": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "adb_server_connections": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6]
+      },
+      "reuse_after": {
+        "elapsed_ms": [371.78, 244.027, 279.798, 197.88, 267.048, 223.788, 231.597, 260.861, 252.358, 222.97, 220.329, 252.529, 237.372, 251.21, 237.076, 269.616, 262.45, 235.304, 254.868, 286.29],
+        "json_bytes": [1597, 1595, 1597, 1595, 1598, 1596, 1598, 1596, 1598, 1596, 1598, 1596, 1598, 1596, 1598, 1596, 1598, 1596, 1598, 1596],
+        "device_calls": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4],
+        "ui_rpc": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "dumpWindowHierarchy": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "shell": [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2],
+        "display": [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+        "adb_server_connections": [4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4]
+      }
+    },
+    "apk_sha256": "39cf485f3900c4bc0eafc1a20b81f32f05e6552fa01ce22efabbfb682e6ef1e4",
+    "fixture_removed": true
+  },
+  "simulated_feedback": {
+    "rc1": {
+      "simulated_calls_excluding_initial_observe": {
+        "read": 12,
+        "tap": 1,
+        "screen": 6,
+        "display": 5,
+        "ocr": 1,
+        "vision": 5
+      },
+      "jsonl_bytes_before_newline": 78927,
+      "after_bytes": 186,
+      "error_bytes_per_copy": 38865,
+      "error_duplicated": true,
+      "one_edit_delta": 289,
+      "first_insertion_delta": 5651,
+      "first_insertion_compact": 5605
+    },
+    "rc2": {
+      "simulated_calls_excluding_initial_observe": {
+        "read": 7,
+        "tap": 1,
+        "screen": 5,
+        "display": 5,
+        "ocr": 1,
+        "vision": 1
+      },
+      "jsonl_bytes_before_newline": 2223,
+      "after_bytes": 210,
+      "error_bytes_per_copy": 1023,
+      "error_duplicated": false,
+      "one_edit_delta": 313,
+      "first_insertion_delta": 5629,
+      "first_insertion_compact": 5629
+    }
+  }
+}

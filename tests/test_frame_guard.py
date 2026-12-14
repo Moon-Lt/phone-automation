@@ -1,18 +1,17 @@
 import base64
-from dataclasses import replace
 import io
 import json
+from dataclasses import replace
 from pathlib import Path
 
-from PIL import Image
 import pytest
+from conftest import screen
+from PIL import Image
 
 from phone_automation.cli import Session
 from phone_automation.errors import PhoneError
 from phone_automation.models import Display, Page
 from phone_automation.uiautomator import parse_hierarchy
-from conftest import screen
-
 
 CARD = {"resource_id": "card", "contains_text": "Card A"}
 WITHIN = {"within": CARD}

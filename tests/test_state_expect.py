@@ -3,11 +3,9 @@ from contextlib import contextmanager
 from dataclasses import replace
 
 import pytest
+from conftest import native, page
 
 from phone_automation.cli import Session
-from phone_automation.errors import PhoneError
-
-from conftest import native, page
 
 
 def test_expect_attributes_verifies_checked_state(rig):

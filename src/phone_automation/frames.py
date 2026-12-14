@@ -1,14 +1,15 @@
 """Persist portable observations and validate taps expressed in their pixel coordinates."""
 import base64
-from dataclasses import asdict
-from hashlib import sha256
 import io
 import json
+from dataclasses import asdict, replace
+from hashlib import sha256
 
 from PIL import Image
 
+from .adb import device_identity
 from .errors import PhoneError
-from .models import Selector, save_content
+from .models import Page, Selector, save_content
 
 
 def active_frame_page(sense, display):
@@ -94,16 +95,46 @@ def _check_native_guard(page, guard, point):
     fields = {k: v for k, v in guard.items() if k != "within"}
     if fields:
         selector = Selector(**fields)
-        candidates = [i for i, e in enumerate(page.elements) if e.visible and e.bounds and e.package == app
+        candidates = [i for i, e in enumerate(page.elements) if e.visible and e.bounds and e.package == app and page.owns(e)
                       and (scope is None or scope in e.ancestors) and selector.matches(e)]
         target = _guarded_index(page, candidates, point)
+        page.guard_point(point, page.elements[target])
     else:
+        # A within-only guard deliberately permits a child at these coordinates.
         target = scope
-    # A separate, actionable branch at these pixels may intercept the tap.
+        for i, e in enumerate(page.elements):
+            if (i != target and i not in page.elements[target].ancestors and target not in e.ancestors
+                    and e.visible and (e.clickable or e.editable) and _covers(e, point)):
+                raise PhoneError("AMBIGUOUS_TARGET", "Another control overlaps the guarded frame point.")
+    return tuple(page.elements[i].public() for i in (scope, target) if i is not None)
+
+
+def _active_projection(page, root, point):
+    """Rebase all-window indices before computing the v2 active-window fingerprint."""
+    roots = [(i, e) for i, e in enumerate(page.elements)
+             if not e.ancestors and e.visible and e.package == root.package and _covers(e, point)]
+    if len(roots) != 1 or roots[0][1] != root:
+        raise PhoneError("PAGE_CHANGED", "Cannot identify the active root in the final hierarchy.", retryable=True)
+    index, _ = roots[0]
+    if index == 0 and all(i == 0 or e.ancestors for i, e in enumerate(page.elements)):
+        return page
+    elements, positions = [], {}
     for i, e in enumerate(page.elements):
-        if (i != target and i not in page.elements[target].ancestors and target not in e.ancestors
-                and e.visible and (e.clickable or e.editable) and _covers(e, point)):
-            raise PhoneError("AMBIGUOUS_TARGET", "Another control overlaps the guarded frame point.")
+        if i == index or (e.ancestors and e.ancestors[0] == index):
+            positions[i] = len(elements)
+            elements.append(replace(e, ancestors=tuple(positions[j] for j in e.ancestors)))
+    return Page(page.display, elements, "")
+
+
+def _confirm_active(page, point, guard, fingerprint):
+    if fingerprint is not None and page.fingerprint != fingerprint:
+        raise PhoneError("PAGE_CHANGED", "The frame's recorded page hierarchy changed.", retryable=True)
+    root = next(e for e in page.elements if not e.ancestors)
+    if not _covers(root, point) or any(e.visible and e.package != page.display.package and _covers(e, point)
+                                      for e in page.elements):
+        raise PhoneError("PAGE_CHANGED", "Cannot attribute the point to the observed application.", retryable=True)
+    identity = _check_native_guard(page, guard, point) if guard is not None else None
+    return root, identity
 
 
 def frame_point(sense, token, point, display, *, guard=None):
@@ -121,7 +152,10 @@ def frame_point(sense, token, point, display, *, guard=None):
             raise ValueError("Frame image changed")
     except (OSError, ValueError, KeyError, TypeError) as exc:
         raise PhoneError("FRAME_UNAVAILABLE", "Cannot read this frame from the task artifacts.") from exc
-    if meta["serial"] != sense.device.serial or meta["display"] != {**asdict(display), "size": list(display.size)}:
+    # Earlier frames have no instance tokens. They can match only displays
+    # that also lack those tokens, never a newly identified window.
+    recorded = {"user_id": None, "window_id": None, "activity_id": None, **meta["display"]}
+    if meta["serial"] != device_identity(sense.device) or recorded != {**asdict(display), "size": list(display.size)}:
         raise PhoneError("PAGE_CHANGED", "The frame belongs to another device or window.", retryable=True)
     x, y = point
     w, h = meta["size"]
@@ -129,24 +163,29 @@ def frame_point(sense, token, point, display, *, guard=None):
         raise PhoneError("OUT_OF_BOUNDS", "Coordinate lies outside the recorded image.")
     current = preview_bytes(sense, meta["scale"], meta["quality"]) if meta["preview"] else sense.device.screen().png
     region = max(0, x-12), max(0, y-12), min(w, x+13), min(h, y+13)
-    try:
-        with Image.open(io.BytesIO(data)) as old, Image.open(io.BytesIO(current)) as fresh:
-            unchanged = old.size == fresh.size and old.convert("RGB").crop(region).tobytes() == fresh.convert("RGB").crop(region).tobytes()
-    except (OSError, ValueError) as exc:
-        raise PhoneError("SCREENSHOT_INVALID", "Cannot compare the current screen.") from exc
-    if not unchanged:
-        raise PhoneError("PAGE_CHANGED", "The image near the tap or the foreground window changed.", retryable=True)
+    if data != current:
+        try:
+            with Image.open(io.BytesIO(data)) as old, Image.open(io.BytesIO(current)) as fresh:
+                unchanged = (old.size == fresh.size and
+                             old.crop(region).convert("RGB").tobytes() == fresh.crop(region).convert("RGB").tobytes())
+        except (OSError, ValueError) as exc:
+            raise PhoneError("SCREENSHOT_INVALID", "Cannot compare the current screen.") from exc
+        if not unchanged:
+            raise PhoneError("PAGE_CHANGED", "The image near the tap or the foreground window changed.", retryable=True)
     screen_point = int(x * display.size[0] / w), int(y * display.size[1] / h)
-    if guard is not None or "page_fingerprint" in meta:
+    guarded = guard is not None or "page_fingerprint" in meta
+    if guarded:
         page = active_frame_page(sense, display)
-        if "page_fingerprint" in meta and page.fingerprint != meta["page_fingerprint"]:
-            raise PhoneError("PAGE_CHANGED", "The frame's recorded page hierarchy changed.", retryable=True)
-        root = next(e for e in page.elements if not e.ancestors)
-        if not _covers(root, screen_point) or any(e.visible and e.package != display.package and _covers(e, screen_point)
-                                                  for e in page.elements):
-            raise PhoneError("PAGE_CHANGED", "Cannot attribute the point to the observed application.", retryable=True)
-        if guard is not None:
-            _check_native_guard(page, guard, screen_point)
-    elif sense.device.display() != display:
+        root, identity = _confirm_active(page, screen_point, guard, meta.get("page_fingerprint"))
+    # The active hierarchy proves a native guard, but can omit a keyboard or
+    # other window covering this point. Recheck all windows after capture.
+    fresh_page = sense.ui.read()
+    if fresh_page.display != display:
         raise PhoneError("PAGE_CHANGED", "The foreground window changed.", retryable=True)
+    fresh_page.guard_point(screen_point)
+    if guarded:
+        projected = _active_projection(fresh_page, root, screen_point)
+        _, final = _confirm_active(projected, screen_point, guard, meta.get("page_fingerprint"))
+        if identity != final:
+            raise PhoneError("PAGE_CHANGED", "The guarded control or its container changed.", retryable=True)
     return screen_point

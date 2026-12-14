@@ -1,15 +1,14 @@
-from dataclasses import replace
 from contextlib import nullcontext
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from conftest import native, page, screen
 
 from phone_automation.errors import PhoneError
 from phone_automation.models import Element
 from phone_automation.runtime import inserted
-
-from conftest import native, page, screen
 
 
 def test_handle_relocates_and_returns_current_postcondition(rig):

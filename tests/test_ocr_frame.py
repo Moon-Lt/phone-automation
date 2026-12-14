@@ -1,13 +1,13 @@
-from dataclasses import replace
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from conftest import page, screen
 
 from phone_automation.cli import Session
 from phone_automation.errors import PhoneError
 from phone_automation.models import Element, center
-from conftest import page, screen
 
 
 def test_read_ocr_returns_tappable_full_size_frame(rig):

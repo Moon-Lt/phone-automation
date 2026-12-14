@@ -1,10 +1,10 @@
-from dataclasses import replace
 import json
 import xml.etree.ElementTree as ET
+from dataclasses import replace
 
 import pytest
-
 from conftest import native, page
+
 from phone_automation.cli import Session
 from phone_automation.errors import PhoneError
 from phone_automation.models import Page

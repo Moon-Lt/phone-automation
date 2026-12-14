@@ -3,7 +3,6 @@ from __future__ import annotations
 import contextvars
 import logging
 
-
 trace_id = contextvars.ContextVar("phone_trace_id", default="-")
 log = logging.getLogger("phone_automation")
 

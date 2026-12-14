@@ -1,8 +1,8 @@
 import io
 import json
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
@@ -72,7 +72,7 @@ def test_recording_does_not_hold_the_action_lock_and_is_idempotent(recorder):
 
 
 def test_time_limit_does_not_require_interrupt_and_close_finalizes(recorder):
-    rig, proc, spawn, probe = recorder
+    rig, proc, _, probe = recorder
     session = cli.Session(persistent=True)
     session.current = rig.phone
     ident = rig.phone.start_recording(max_seconds=2)["recording_id"]
@@ -83,7 +83,7 @@ def test_time_limit_does_not_require_interrupt_and_close_finalizes(recorder):
 
 
 def test_transient_pull_failure_keeps_remote_for_retry(recorder):
-    rig, proc, spawn, probe = recorder
+    rig, proc, _, probe = recorder
     ident = rig.phone.start_recording()["recording_id"]
     pull = rig.device.run.side_effect
     rig.device.run.side_effect = PhoneError("DEVICE_DISCONNECTED", "offline", retryable=True)
@@ -97,7 +97,7 @@ def test_transient_pull_failure_keeps_remote_for_retry(recorder):
 
 
 def test_failed_start_is_cleaned_without_reporting_ready(recorder):
-    rig, proc, spawn, probe = recorder
+    rig, proc, _, _ = recorder
     proc.returncode = 1
     proc.stdout.write(b"screenrecord: encoder failed")
     proc.stdout.seek(0)
@@ -109,7 +109,7 @@ def test_failed_start_is_cleaned_without_reporting_ready(recorder):
 
 
 def test_stop_rejects_foreign_serial_without_switching_devices(recorder, monkeypatch):
-    rig, proc, spawn, probe = recorder
+    rig, proc, _, _ = recorder
     connect = Mock()
     monkeypatch.setattr(cli, "connect_device", connect)
     session = cli.Session(persistent=True)
@@ -132,7 +132,7 @@ def test_recording_rejects_one_shot_and_invalid_requests(monkeypatch):
 
 
 def test_stop_timeout_can_be_retried_without_second_interrupt(recorder):
-    rig, proc, spawn, probe = recorder
+    rig, proc, _, _ = recorder
     ident = rig.phone.start_recording()["recording_id"]
     wait = proc.wait
     def hang(timeout):
@@ -177,7 +177,7 @@ def test_missing_probe_prevents_start_and_invalid_clip_is_not_published(recorder
 
 
 def test_stop_checks_final_file_and_does_not_overwrite_existing_output(recorder):
-    rig, proc, spawn, probe = recorder
+    rig, _, _, _ = recorder
     ident = rig.phone.start_recording()["recording_id"]
     collision = rig.artifacts / f"recording-{ident}"
     collision.mkdir()

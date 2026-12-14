@@ -1,16 +1,15 @@
 """Query Android's PackageManager using the bundled standalone DEX."""
 from __future__ import annotations
 
+import json
 from base64 import b64encode
 from importlib.resources import as_file, files
-import json
 from threading import Lock
 from uuid import uuid4
 
 from .adb import Device
 from .contract import APP_QUERY, validate
 from .errors import PhoneError, log, trace_id
-
 
 MAIN_CLASS = "dev.phoneautomation.tools.PackageQuery"
 
@@ -78,9 +77,9 @@ class PackageQuerySession:
 
     def close(self):
         with self.lock:
-            self._remove()
+            self._remove(report=True)
 
-    def _remove(self):
+    def _remove(self, *, report=False):
         self.ready = False
         if self.remote is None:
             return
@@ -90,3 +89,8 @@ class PackageQuerySession:
         except PhoneError as exc:
             log.warning("trace=%s serial=%s package_query_cleanup=%s remote=%s",
                         trace_id.get(), self.device.serial, exc.code, self.remote)
+            if report:
+                # Keep the path on this owner so another close can retry.
+                raise PhoneError("APP_QUERY_CLEANUP_FAILED", "Could not remove the package query DEX.",
+                                 serial=self.device.serial, remote=self.remote, cause=exc.code,
+                                 retryable=True) from exc

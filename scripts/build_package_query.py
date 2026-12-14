@@ -1,9 +1,8 @@
 """Rebuild the bundled package-query.dex with JDK 17 and the Android SDK."""
 import argparse
-from pathlib import Path
 import subprocess
+from pathlib import Path
 from tempfile import TemporaryDirectory
-
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
 

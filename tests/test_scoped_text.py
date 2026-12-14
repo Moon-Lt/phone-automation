@@ -1,14 +1,13 @@
-from unittest.mock import Mock
 from contextlib import nullcontext
+from unittest.mock import Mock
 
 import pytest
+from conftest import native, page
 
 from phone_automation.adb import Device, EditorScope
 from phone_automation.errors import PhoneError
 from phone_automation.models import Page, Selector
 from phone_automation.uiautomator import parse_hierarchy
-from conftest import native, page
-
 
 SCOPE = {"resource_id": "card", "contains_text": "A"}
 QUERY = {"resource_id": "edit", "within": SCOPE}

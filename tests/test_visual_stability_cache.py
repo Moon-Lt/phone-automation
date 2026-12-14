@@ -1,12 +1,11 @@
 import io
 
-from PIL import Image
 import pytest
+from conftest import native, page, screen
+from PIL import Image
 
 from phone_automation.errors import PhoneError
 from phone_automation.models import Element, Screen
-from conftest import native, page, screen
-
 
 APP_AREA = (0, 30, 100, 180)
 TARGET = Element("ocr", (5, 40, 65, 80), text="ORBIT")

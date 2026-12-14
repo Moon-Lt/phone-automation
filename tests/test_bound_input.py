@@ -1,15 +1,20 @@
-from pathlib import Path
 from contextlib import contextmanager
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
-
-from phone_automation.bound_input import BoundInput, COMPONENT, PACKAGE, _prepare, bound_editor
-from phone_automation.errors import PhoneError
-from phone_automation.models import Element
 from conftest import native, page
 
+from phone_automation.bound_input import (
+    COMPONENT,
+    PACKAGE,
+    BoundInput,
+    _prepare,
+    bound_editor,
+)
+from phone_automation.errors import PhoneError
+from phone_automation.models import Element
 
 EDITOR = Element("uiautomator2", (0, 0, 40, 15), resource_id="demo:id/query", package="demo", editable=True)
 APK = (Path(__file__).resolve().parents[1] / "assets/bound-input.apk").read_bytes()
@@ -189,9 +194,8 @@ def test_restore_failure_retains_primary_write_acknowledgement(rig):
 
 def test_replacement_by_another_package_is_reported_and_never_removed():
     device, state = fake_device()
-    with pytest.raises(PhoneError) as err:
-        with bound_editor(device, EDITOR):
-            state.apk = b"unrelated replacement"
-            raise PhoneError("ADB_RECEIPT_LOST","Earlier commit acknowledgement lost.")
+    with pytest.raises(PhoneError) as err, bound_editor(device, EDITOR):
+        state.apk = b"unrelated replacement"
+        raise PhoneError("ADB_RECEIPT_LOST","Earlier commit acknowledgement lost.")
     assert err.value.code == "IME_RESTORE_FAILED" and err.value.details["cause"] == "IME_PACKAGE_CONFLICT"
     assert err.value.details["original_error"]["code"] == "ADB_RECEIPT_LOST" and "remove_bound_ime" not in state.ops

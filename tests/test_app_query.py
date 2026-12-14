@@ -1,5 +1,5 @@
-from base64 import b64decode
 import json
+from base64 import b64decode
 from pathlib import Path
 
 import pytest
@@ -8,7 +8,6 @@ from jsonschema import Draft202012Validator
 from phone_automation.cli import Session
 from phone_automation.contract import schema
 from phone_automation.errors import PhoneError
-
 
 SETTINGS = {"name": "设置", "package": "com.android.settings", "launchable": True, "launcher_names": ["设置"]}
 

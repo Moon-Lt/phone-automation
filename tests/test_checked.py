@@ -3,13 +3,12 @@ from dataclasses import replace
 from types import MethodType
 
 import pytest
-
 from conftest import native, page
+
 from phone_automation.adb import Device
 from phone_automation.cli import Session
 from phone_automation.errors import PhoneError
 from phone_automation.uiautomator import parse_hierarchy
-
 
 SELECTOR = {"resource_id": "demo:id/toggle"}
 TOGGLE = native("Alerts", resource_id=SELECTOR["resource_id"], class_name="android.widget.Switch",

@@ -1,11 +1,11 @@
 """Build the temporary field-bound IME using JDK 17 and Android SDK 35."""
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from pathlib import Path
 
 
 def build(sdk: Path, output: Path):

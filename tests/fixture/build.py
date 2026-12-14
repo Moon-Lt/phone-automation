@@ -1,11 +1,11 @@
 """Rebuild fixture.apk with Android SDK 35 and a temporary, test-only signing key."""
 import argparse
 import os
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import zipfile
+from pathlib import Path
 
 
 def build(sdk: Path):

@@ -3,13 +3,12 @@ from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from conftest import native, page, screen
 
 from phone_automation.errors import PhoneError
 from phone_automation.models import Element, Selector
 from phone_automation.uiautomator import UIAutomator, parse_hierarchy
 from phone_automation.vision import VisionTarget
-
-from conftest import native, page, screen
 
 
 def test_native_fast_path_and_ambiguity(rig):

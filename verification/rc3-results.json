@@ -1,0 +1,1960 @@
+{
+  "version": "0.3.0rc3",
+  "date": "2026-12-14",
+  "host": {
+    "os": "Windows",
+    "python": "3.12.10"
+  },
+  "device": {
+    "model": "M2012K11AC",
+    "manufacturer": "Xiaomi",
+    "android_version": "12",
+    "sdk": "32",
+    "screen_size": [
+      1080,
+      2400
+    ],
+    "adb": "Version 37.0.1-15733141",
+    "connection": "USB"
+  },
+  "dependencies": {
+    "uiautomator2": "3.11.2",
+    "rapidocr-onnxruntime": "1.4.4",
+    "onnxruntime": "1.32.0",
+    "adbutils": "2.12.0",
+    "Pillow": "13.0.0",
+    "jsonschema": "4.26.0",
+    "filelock": "3.32.7"
+  },
+  "fixture_sha256": "39cf485f3900c4bc0eafc1a20b81f32f05e6552fa01ce22efabbfb682e6ef1e4",
+  "offline": {
+    "current_passed": 696,
+    "original_rc2_passed": 527,
+    "review_rc2": {
+      "failed": 34,
+      "passed": 2
+    },
+    "review_rc3_passed": 36,
+    "additional_rc3_passed": 7,
+    "rerun_cases_already_in_current_suite": true,
+    "uiautomator2_3_7_1_passed": 696,
+    "coverage_py_7_18_0": {
+      "covered_lines": 3980,
+      "num_statements": 4369,
+      "covered_branches": 1396,
+      "num_branches": 1686,
+      "percent_statements_covered": 91.1,
+      "percent_branches_covered": 82.8
+    }
+  },
+  "schema_and_local_journal": {
+    "schema_unindented": 75326,
+    "schema_indented_lf": 226213,
+    "schema_case_count": 203,
+    "valid_count": 29,
+    "journal_receipts": 256,
+    "db_size_bytes": 36864,
+    "reserve_and_finish_median_ms": 9.915,
+    "reserve_and_finish_p95_ms": 14.604,
+    "operations": 29,
+    "expanded_identical": true,
+    "schema_compact": 21729,
+    "reduction_pct": 71.15
+  },
+  "offline_feedback": {
+    "simulated_calls_excluding_initial_observe": {
+      "read": 7,
+      "tap": 1,
+      "screen": 5,
+      "display": 5,
+      "ocr": 1,
+      "vision": 1
+    },
+    "jsonl_bytes_before_newline": 2223,
+    "after_bytes": 210,
+    "error_bytes_per_copy": 1023,
+    "error_duplicated": false,
+    "one_edit_delta": 313,
+    "first_insertion_delta": 5629,
+    "first_insertion_compact": 5629
+  },
+  "benchmarks": {
+    "rc2": {
+      "set_checked": {
+        "measurements": {
+          "default": [
+            {
+              "elapsed_ms": 231.711,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 447.943,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 365.106,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 364.694,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 425.145,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 350.788,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 395.145,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 431.097,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 435.354,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 433.187,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 391.379,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 418.533,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 318.974,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 504.177,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 369.296,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 399.421,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 372.082,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 350.337,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 418.388,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 399.715,
+              "xml": 2,
+              "device_calls": 4
+            }
+          ]
+        },
+        "summary": {
+          "default": {
+            "elapsed_ms": {
+              "p50": 397.283,
+              "p95": 447.943
+            },
+            "xml": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "device_calls": {
+              "p50": 4.0,
+              "p95": 4
+            }
+          }
+        },
+        "verified_changes": 0,
+        "fixture_removed": true
+      },
+      "tap": {
+        "mode": "refs",
+        "samples_per_path": 20,
+        "verified_transitions": 40,
+        "summary": {
+          "fresh": {
+            "elapsed_ms": {
+              "p50": 398.954,
+              "p95": 490.121
+            },
+            "json_bytes": {
+              "p50": 3151.0,
+              "p95": 3152
+            },
+            "device_calls": {
+              "p50": 6.0,
+              "p95": 6
+            },
+            "ui_rpc": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "dumpWindowHierarchy": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "shell": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "display": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "adb_server_connections": {
+              "p50": 6.0,
+              "p95": 6
+            }
+          },
+          "reuse_after": {
+            "elapsed_ms": {
+              "p50": 255.107,
+              "p95": 315.952
+            },
+            "json_bytes": {
+              "p50": 1596.5,
+              "p95": 1598
+            },
+            "device_calls": {
+              "p50": 4.0,
+              "p95": 4
+            },
+            "ui_rpc": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "dumpWindowHierarchy": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "shell": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "display": {
+              "p50": 1.0,
+              "p95": 1
+            },
+            "adb_server_connections": {
+              "p50": 4.0,
+              "p95": 4
+            }
+          }
+        },
+        "samples": {
+          "fresh": [
+            {
+              "elapsed_ms": 602.106,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 406.999,
+              "json_bytes": 3150,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 450.234,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 393.481,
+              "json_bytes": 3150,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 360.357,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 438.929,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 385.424,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 398.682,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 386.588,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 490.121,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 399.226,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 400.724,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 339.928,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 402.886,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 384.619,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 421.63,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 383.268,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 378.118,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 389.529,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 421.707,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            }
+          ],
+          "reuse_after": [
+            {
+              "elapsed_ms": 283.704,
+              "json_bytes": 1597,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 266.601,
+              "json_bytes": 1595,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 249.101,
+              "json_bytes": 1597,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 260.922,
+              "json_bytes": 1595,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 213.722,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 242.185,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 315.952,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 284.41,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 250.727,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 257.992,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 318.653,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 225.597,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 267.34,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 245.156,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 238.256,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 252.221,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 249.137,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 286.166,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 244.4,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 283.242,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            }
+          ]
+        },
+        "apk_sha256": "39cf485f3900c4bc0eafc1a20b81f32f05e6552fa01ce22efabbfb682e6ef1e4",
+        "fixture_removed": true
+      },
+      "input": {
+        "version": "0.3.0rc2",
+        "measurements": [
+          {
+            "trial": 1,
+            "action": "set_text",
+            "ms": 672.29
+          },
+          {
+            "trial": 1,
+            "action": "input_text",
+            "ms": 1952.83
+          },
+          {
+            "trial": 2,
+            "action": "set_text",
+            "ms": 571.54
+          },
+          {
+            "trial": 2,
+            "action": "input_text",
+            "ms": 1471.87
+          },
+          {
+            "trial": 3,
+            "action": "set_text",
+            "ms": 493.2
+          },
+          {
+            "trial": 3,
+            "action": "input_text",
+            "ms": 1159.87
+          },
+          {
+            "trial": 4,
+            "action": "set_text",
+            "ms": 562.3
+          },
+          {
+            "trial": 4,
+            "action": "input_text",
+            "ms": 1358.69
+          },
+          {
+            "trial": 5,
+            "action": "set_text",
+            "ms": 582.97
+          },
+          {
+            "trial": 5,
+            "action": "input_text",
+            "ms": 1330.22
+          },
+          {
+            "trial": 6,
+            "action": "set_text",
+            "ms": 485.06
+          },
+          {
+            "trial": 6,
+            "action": "input_text",
+            "ms": 1517.2
+          },
+          {
+            "trial": 7,
+            "action": "set_text",
+            "ms": 530.24
+          },
+          {
+            "trial": 7,
+            "action": "input_text",
+            "ms": 1416.2
+          }
+        ],
+        "medians_ms": {
+          "set_text": 562.3,
+          "input_text": 1416.2
+        },
+        "installs": 1,
+        "removals": 1,
+        "preparations": 8,
+        "commits": 7,
+        "keyboard_restored_between_writes": true,
+        "helper_removed_after_close": true,
+        "fixture_removed": true
+      },
+      "wait": {
+        "version": "0.3.0rc2",
+        "timeout_seconds": 0.6,
+        "measurements": [
+          {
+            "mode": "native",
+            "ms": 651.99,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 784.97,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 645.32,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 752.14,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 673.31,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 817.01,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 668.93,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 773.54,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 689.75,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 798.96,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 666.75,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 837.25,
+            "epoch_delta": 0
+          }
+        ],
+        "fixture_removed": true,
+        "medians_ms": {
+          "native": 667.84,
+          "scoped": 791.965
+        }
+      }
+    },
+    "rc3": {
+      "set_checked": {
+        "measurements": {
+          "default": [
+            {
+              "elapsed_ms": 79.099,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 332.231,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 178.392,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 175.69,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 132.824,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 182.507,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 178.293,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 147.942,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 222.848,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 216.658,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 175.155,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 171.759,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 168.05,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 184.291,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 219.102,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 154.792,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 219.835,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 241.116,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 184.205,
+              "xml": 1,
+              "device_calls": 2
+            },
+            {
+              "elapsed_ms": 217.48,
+              "xml": 1,
+              "device_calls": 2
+            }
+          ],
+          "recheck": [
+            {
+              "elapsed_ms": 195.326,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 252.373,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 385.993,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 344.978,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 369.937,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 225.563,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 354.559,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 385.014,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 391.256,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 361.158,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 376.997,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 444.29,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 356.597,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 373.516,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 384.36,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 388.547,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 423.704,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 422.315,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 416.099,
+              "xml": 2,
+              "device_calls": 4
+            },
+            {
+              "elapsed_ms": 404.009,
+              "xml": 2,
+              "device_calls": 4
+            }
+          ]
+        },
+        "summary": {
+          "default": {
+            "elapsed_ms": {
+              "p50": 180.45,
+              "p95": 241.116
+            },
+            "xml": {
+              "p50": 1.0,
+              "p95": 1
+            },
+            "device_calls": {
+              "p50": 2.0,
+              "p95": 2
+            }
+          },
+          "recheck": {
+            "elapsed_ms": {
+              "p50": 380.678,
+              "p95": 423.704
+            },
+            "xml": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "device_calls": {
+              "p50": 4.0,
+              "p95": 4
+            }
+          }
+        },
+        "verified_changes": 0,
+        "fixture_removed": true
+      },
+      "tap": {
+        "mode": "refs",
+        "samples_per_path": 20,
+        "verified_transitions": 40,
+        "summary": {
+          "fresh": {
+            "elapsed_ms": {
+              "p50": 403.173,
+              "p95": 456.632
+            },
+            "json_bytes": {
+              "p50": 3151.0,
+              "p95": 3152
+            },
+            "device_calls": {
+              "p50": 6.0,
+              "p95": 6
+            },
+            "ui_rpc": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "dumpWindowHierarchy": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "shell": {
+              "p50": 3.0,
+              "p95": 3
+            },
+            "display": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "adb_server_connections": {
+              "p50": 6.0,
+              "p95": 6
+            }
+          },
+          "reuse_after": {
+            "elapsed_ms": {
+              "p50": 257.146,
+              "p95": 296.504
+            },
+            "json_bytes": {
+              "p50": 1596.5,
+              "p95": 1598
+            },
+            "device_calls": {
+              "p50": 4.0,
+              "p95": 4
+            },
+            "ui_rpc": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "dumpWindowHierarchy": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "shell": {
+              "p50": 2.0,
+              "p95": 2
+            },
+            "display": {
+              "p50": 1.0,
+              "p95": 1
+            },
+            "adb_server_connections": {
+              "p50": 4.0,
+              "p95": 4
+            }
+          }
+        },
+        "samples": {
+          "fresh": [
+            {
+              "elapsed_ms": 644.788,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 416.73,
+              "json_bytes": 3150,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 373.758,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 405.502,
+              "json_bytes": 3150,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 401.587,
+              "json_bytes": 3149,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 456.632,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 403.779,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 402.566,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 432.264,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 401.311,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 376.999,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 383.958,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 410.433,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 369.019,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 381.478,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 427.07,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 386.848,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 429.76,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 329.18,
+              "json_bytes": 3151,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            },
+            {
+              "elapsed_ms": 455.397,
+              "json_bytes": 3152,
+              "device_calls": 6,
+              "ui_rpc": 3,
+              "dumpWindowHierarchy": 3,
+              "shell": 3,
+              "display": 2,
+              "adb_server_connections": 6
+            }
+          ],
+          "reuse_after": [
+            {
+              "elapsed_ms": 245.786,
+              "json_bytes": 1597,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 239.14,
+              "json_bytes": 1595,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 269.249,
+              "json_bytes": 1597,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 299.359,
+              "json_bytes": 1595,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 249.585,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 281.095,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 296.504,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 284.726,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 258.789,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 245.948,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 203.777,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 236.857,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 251.023,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 255.503,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 262.903,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 267.866,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 200.036,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 292.146,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 254.507,
+              "json_bytes": 1598,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            },
+            {
+              "elapsed_ms": 281.514,
+              "json_bytes": 1596,
+              "device_calls": 4,
+              "ui_rpc": 2,
+              "dumpWindowHierarchy": 2,
+              "shell": 2,
+              "display": 1,
+              "adb_server_connections": 4
+            }
+          ]
+        },
+        "apk_sha256": "39cf485f3900c4bc0eafc1a20b81f32f05e6552fa01ce22efabbfb682e6ef1e4",
+        "fixture_removed": true
+      },
+      "input": {
+        "version": "0.3.0rc3",
+        "measurements": [
+          {
+            "trial": 1,
+            "action": "set_text",
+            "ms": 751.46
+          },
+          {
+            "trial": 1,
+            "action": "input_text",
+            "ms": 2152.72
+          },
+          {
+            "trial": 2,
+            "action": "set_text",
+            "ms": 591.08
+          },
+          {
+            "trial": 2,
+            "action": "input_text",
+            "ms": 1589.68
+          },
+          {
+            "trial": 3,
+            "action": "set_text",
+            "ms": 536.52
+          },
+          {
+            "trial": 3,
+            "action": "input_text",
+            "ms": 1535.34
+          },
+          {
+            "trial": 4,
+            "action": "set_text",
+            "ms": 506.06
+          },
+          {
+            "trial": 4,
+            "action": "input_text",
+            "ms": 1635.3
+          },
+          {
+            "trial": 5,
+            "action": "set_text",
+            "ms": 532.22
+          },
+          {
+            "trial": 5,
+            "action": "input_text",
+            "ms": 1409.52
+          },
+          {
+            "trial": 6,
+            "action": "set_text",
+            "ms": 520.42
+          },
+          {
+            "trial": 6,
+            "action": "input_text",
+            "ms": 1571.77
+          },
+          {
+            "trial": 7,
+            "action": "set_text",
+            "ms": 592.73
+          },
+          {
+            "trial": 7,
+            "action": "input_text",
+            "ms": 1599.8
+          }
+        ],
+        "medians_ms": {
+          "set_text": 536.52,
+          "input_text": 1589.68
+        },
+        "installs": 1,
+        "removals": 1,
+        "preparations": 7,
+        "commits": 7,
+        "keyboard_restored_between_writes": true,
+        "helper_removed_after_close": true,
+        "fixture_removed": true
+      },
+      "wait": {
+        "version": "0.3.0rc3",
+        "timeout_seconds": 0.6,
+        "measurements": [
+          {
+            "mode": "native",
+            "ms": 606.09,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 603.45,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 604.35,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 601.86,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 608.0,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 602.33,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 614.1,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 601.16,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 615.84,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 603.54,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "native",
+            "ms": 615.03,
+            "epoch_delta": 0
+          },
+          {
+            "mode": "scoped",
+            "ms": 603.04,
+            "epoch_delta": 0
+          }
+        ],
+        "fixture_removed": true,
+        "medians_ms": {
+          "native": 611.05,
+          "scoped": 602.685
+        }
+      }
+    }
+  },
+  "editor_popup": {
+    "cases": [
+      {
+        "trial": 1,
+        "target": "case_🧪",
+        "elapsed_ms": 1619.77,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      },
+      {
+        "trial": 1,
+        "target": "case_AB",
+        "elapsed_ms": 1055.59,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      },
+      {
+        "trial": 1,
+        "target": "CCCC",
+        "elapsed_ms": 1212.66,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      },
+      {
+        "trial": 2,
+        "target": "case_🧪",
+        "elapsed_ms": 1495.98,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      },
+      {
+        "trial": 2,
+        "target": "case_AB",
+        "elapsed_ms": 1075.48,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      },
+      {
+        "trial": 2,
+        "target": "CCCC",
+        "elapsed_ms": 1238.34,
+        "status": "verified",
+        "executed": true,
+        "error": null,
+        "steps": [
+          "set_text",
+          "dismiss_editor_popup"
+        ],
+        "dismissed": true,
+        "same_window": true,
+        "native_readback_matches": true,
+        "deduplicated": true
+      }
+    ],
+    "fixture_removed": true,
+    "ime_restored": true
+  },
+  "additional_wait_run_before_packaging": {
+    "version": "0.3.0rc3",
+    "timeout_seconds": 0.6,
+    "measurements": [
+      {
+        "mode": "native",
+        "ms": 610.91,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 601.69,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 615.41,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 601.65,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 600.78,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 610.77,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 603.03,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 614.85,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 604.45,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 606.7,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 608.31,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 601.5,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 602.06,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 612.9,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 615.13,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 605.5,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 601.68,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 606.38,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 600.76,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 601.54,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 615.7,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 601.35,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "native",
+        "ms": 611.09,
+        "epoch_delta": 0
+      },
+      {
+        "mode": "scoped",
+        "ms": 604.76,
+        "epoch_delta": 0
+      }
+    ],
+    "fixture_removed": true
+  }
+}

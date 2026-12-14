@@ -1,18 +1,19 @@
 """One short, silent Android screen recording per Phone session."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import json
 import math
-from pathlib import Path
 import shutil
 import subprocess
+import time
+from dataclasses import dataclass
+from hashlib import sha256
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import RLock
-import time
 from uuid import uuid4
 
-from .adb import adb_failure
+from .adb import adb_cli_env, adb_failure
 from .errors import PhoneError, log
 
 
@@ -35,7 +36,7 @@ def _probe_video(path, ffprobe, max_seconds=180):
     result = subprocess.run(
         [ffprobe, "-v", "error", "-err_detect", "explode", "-select_streams", "v:0", "-count_frames",
          "-show_entries", "format=format_name,duration:stream=width,height,nb_frames,nb_read_frames",
-         "-of", "json", str(path)], capture_output=True, timeout=30 + 2 * max_seconds,
+         "-of", "json", str(path)], capture_output=True, check=False, timeout=30 + 2 * max_seconds,
         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
     )
     if result.returncode or result.stderr.strip():
@@ -59,21 +60,36 @@ def _probe_video(path, ffprobe, max_seconds=180):
             "size_bytes": path.stat().st_size}
 
 
+def _digest(path):
+    """Read large recordings incrementally, including on Python 3.10."""
+    digest = sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 class Recorder:
     def __init__(self, device, artifacts):
         self.device = device
         self.artifacts = artifacts
         self.active = None
         self.saved = {}
+        self._pending_cleanup = set()
         self.lock = RLock()
 
     def _remove_remote(self, directory):
         # Both names are ours. Leave any unexpected files alone.
         try:
-            self.device.shell("sh", "-c", f"rm -f {directory}/capture.mp4 && rmdir {directory}",
+            self.device.shell("sh", "-c", f"rm -f {directory}/capture.mp4 && "
+                              f"{{ [ ! -d {directory} ] || rmdir {directory}; }}",
                               operation="recording_cleanup", timeout=3)
+            self._pending_cleanup.discard(directory)
         except PhoneError as exc:
+            self._pending_cleanup.add(directory)
             log.warning("Could not clean up recording on %s at %s: %s", self.device.serial, directory, exc)
+            return PhoneError("RECORDING_CLEANUP_FAILED", "Could not remove the remote recording.",
+                              serial=self.device.serial, remote_dir=directory, cause=exc.code, retryable=True)
 
     def start(self, max_seconds):
         with self.lock:
@@ -92,6 +108,7 @@ class Recorder:
             try:
                 process = subprocess.Popen([self.device.adb.executable, "-s", self.device.serial, "shell", "-tt", command],
                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                           env=adb_cli_env(self.device.adb),
                                            bufsize=0, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
             except OSError as exc:
                 self._remove_remote(directory)
@@ -153,10 +170,11 @@ class Recorder:
                 result = self.saved[ident]
                 path = Path(result["path"])
                 try:
-                    if path.stat().st_size != result["size_bytes"]:
-                        raise OSError("Recording size changed.")
+                    if (path.is_symlink() or not path.is_file() or path.stat().st_size != result["size_bytes"]
+                            or _digest(path) != result["sha256"]):
+                        raise OSError("Recording changed.")
                 except OSError as exc:
-                    raise PhoneError("ARTIFACT_ERROR", "The saved recording is no longer available at its original size.",
+                    raise PhoneError("ARTIFACT_ERROR", "The saved recording is unavailable or its contents changed.",
                                      path=str(path)) from exc
                 return result.copy()
             r = self.active
@@ -181,9 +199,10 @@ class Recorder:
             if r.process.returncode:
                 output.update(warning="The adb recorder exited abnormally; the recovered clip may end early.",
                               recorder_exit_code=r.process.returncode)
-            self.saved[ident] = output
             self.active = None
-            self._remove_remote(r.remote_dir)
+            if failure := self._remove_remote(r.remote_dir):
+                output.update(cleanup_error=failure.code, remote_dir=r.remote_dir)
+            self.saved[ident] = output
             return output.copy()
 
     def _collect(self, recording):
@@ -200,12 +219,15 @@ class Recorder:
             clip = stage / "capture.mp4"
             self.device.run(["pull", recording.remote_video, str(clip)], "recording_pull", timeout=60)
             metadata = _probe_video(clip, probe, recording.max_seconds)
+            metadata["sha256"] = _digest(clip)
             stage.rename(destination)
         return {"recording_id": recording.id, "serial": self.device.serial, "status": "saved",
                 "path": str(destination / "capture.mp4"), **metadata}
 
-    def close(self):
+    def close(self) -> PhoneError | None:
+        """Preserve best-effort Python cleanup and let the CLI report an incomplete exit."""
         with self.lock:
+            failure = None
             r = self.active
             if r:
                 try:
@@ -216,3 +238,11 @@ class Recorder:
                     log.warning("Recording %s on %s remains at %s: %s", r.id, self.device.serial, r.remote_video, exc)
                     self._release_process(r)
                     self.active = None
+                    failure = PhoneError("RECORDING_FINALIZE_FAILED", "Could not collect a verified recording.",
+                                         serial=self.device.serial, recording_id=r.id, remote_video=r.remote_video,
+                                         cause=exc.code)
+            # Retry only files we have already saved or whose startup failed.
+            # Never delete an uncollected clip during shutdown.
+            for directory in tuple(self._pending_cleanup):
+                failure = self._remove_remote(directory) or failure
+            return failure

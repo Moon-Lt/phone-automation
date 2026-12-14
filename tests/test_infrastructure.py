@@ -1,31 +1,30 @@
 import base64
-from dataclasses import replace
 import io
 import json
 from pathlib import Path
 from unittest.mock import Mock
 
-from PIL import Image
 import pytest
+from conftest import native, page
+from PIL import Image
 
 from phone_automation import PhoneError
 from phone_automation.actions import default_artifacts
-from phone_automation.adb import Adb, Device, IME
+from phone_automation.adb import IME, Device
 from phone_automation.cli import Session
 from phone_automation.contract import validate_request
 from phone_automation.models import Page, Screen, Selector
 from phone_automation.uiautomator import UIAutomator, parse_hierarchy
-from conftest import native, page, screen
 
 
-def test_id_guard_reuses_live_native_candidate_and_preserves_both_snapshots(rig):
+def test_id_guard_rechecks_live_native_candidate_and_preserves_both_snapshots(rig):
     button = native("Go", resource_id="demo:id/go", class_name="Button", focused=False, enabled=True)
     rig.state.page = page(button)
-    rig.ui.candidates.return_value = [dict(visibleBounds=dict(left=5, top=10, right=75, bottom=40),
-        packageName="demo", className="Button", enabled=True, focused=False, text="Go")]
+    rig.ui.candidates.return_value = [{"visibleBounds": {"left": 5, "top": 10, "right": 75, "bottom": 40},
+        "packageName": "demo", "className": "Button", "enabled": True, "focused": False, "text": "Go"}]
     rig.device.tap.side_effect = lambda *_: setattr(rig.state, "page", page(native("Done")))
     result = rig.phone.tap(selector={"resource_id": button.resource_id}, expect={"element": {"text": "Done"}})
-    assert result["success"] and rig.ui.read.call_count == 2
+    assert result["success"] and rig.ui.read.call_count == 3  # before, fresh touch guard, after
     assert result["before"]["elements"][0]["text"] == "Go" and result["after"]["elements"][0]["text"] == "Done"
 
 
